@@ -726,6 +726,13 @@
       // 文字
       while (shown < lines.length && t >= lines[shown][0]) {
         textBox.appendChild(h('p', { class: 'ending-line' }, lines[shown][1]));
+        // 最多留 4 句，更早的淡出收起：文字框不再一直往下长、盖住站在下面的人（设计书 248）
+        const live = [...textBox.children].filter((x) => !x.classList.contains('gone'));
+        if (live.length > 4) {
+          const old = live[0];
+          old.classList.add('gone');
+          setTimeout(() => old.remove(), 700);
+        }
         shown++;
       }
       if (t > 22) credits.classList.remove('hidden');

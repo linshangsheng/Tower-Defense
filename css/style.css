@@ -4731,3 +4731,12 @@ html[lang='ko'] .title-main {
   pointer-events: none;
 }
 #backdrop.on { opacity: 1; }
+/* 真结局的旁白：最早的一句淡出收起（设计书 248） */
+.ending-line.gone {
+  opacity: 0;
+  max-height: 0;
+  margin: 0;
+  overflow: hidden;
+  transition: opacity 0.5s, max-height 0.6s, margin 0.6s;
+}
+.ending-line { max-height: 120px; }
