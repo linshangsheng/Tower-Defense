@@ -523,7 +523,7 @@ button,
   position: sticky;
   bottom: 0;
   z-index: 5;
-  background: rgba(22, 25, 37, 0.94);
+  background: rgb(22, 25, 37);
   -webkit-backdrop-filter: blur(24px) saturate(1.5);
   backdrop-filter: blur(24px) saturate(1.5);
   border: none;
@@ -606,3 +606,26 @@ h3,
 
 /* 当前关卡节点是金橙色的：节点上的皇冠等图标不再用自带的金色（会融进底色看不见），改用深色文字色 */
 .map-node.current .ico { color: var(--accent-text); }
+
+/* 货币图标有金属感（设计书 259）：原来是一块平涂的圆片。左上受光的径向渐变 + 上沿一道亮边、下沿一道暗边，像一枚压出来的硬币 */
+.coin.copper,
+.coin.silver,
+.coin.gold {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.coin.copper {
+  background: radial-gradient(circle at 34% 30%, #ffd9b4 0, #f0aa6c 26%, #d27f40 62%, #a65a24 100%);
+  border-color: #8f4b1c;
+}
+.coin.silver {
+  background: radial-gradient(circle at 34% 30%, #ffffff 0, #eef2f6 26%, #c2ccd6 62%, #8f9caa 100%);
+  border-color: #76838f;
+}
+.coin.gold {
+  background: radial-gradient(circle at 34% 30%, #fff6c4 0, #ffe066 26%, #f2b821 62%, #b88406 100%);
+  border-color: #9c720a;
+}
+/* 大号的（宝箱卡面、结算）再加一圈内凹的边，读得出是"硬币"而不是"球" */
+.chest-card .cc-coin .coin {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.18), inset 0 0 0 4px rgba(0, 0, 0, 0.14), inset 0 2px 2px rgba(255, 255, 255, 0.45), inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.35);
+}
