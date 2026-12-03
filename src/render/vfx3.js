@@ -130,6 +130,8 @@
   };
   // Boss 登场：屏幕正中亮出名牌（大 Boss 更大更红），地面震一下
   V.bossCard = function (name, major, color, quote) {
+    // 同一时间只显示一张：九层妖塔里几个妖王接连登场，标题卡原来叠在一起（设计书 245）。新的替换旧的
+    this.fx = this.fx.filter((f) => f.kind !== 'bossCard');
     this.fx.push({ kind: 'bossCard', str: name, quote: quote || '', major: !!major, color: color || '#ff5a3a', life: major ? 2.6 : 1.9, age: 0 });
   };
   // 终极技能「万箭天降」（设计书 133）

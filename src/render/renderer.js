@@ -3428,7 +3428,8 @@
             }
             holder.litFrame = frame;
           }
-          if (this.crowd && (!def.boss || def.towerOf)) {
+          if (this.crowd && !def.boss) {
+            // 妖王（towerOf）不裁：它们又高又大，裁剪框只有 3 倍尺寸，会被切成带直边的方块（设计书 245）
             // 妖塔里同屏几百只：只贴精灵画布中间有内容的那一块（约一半面积），再按人数缩小一点（设计书 74.5）
             const sz = def.size * DRAW_SCALE;
             const cx = Math.max(0, Math.round(c.ox - sz * 1.5));
