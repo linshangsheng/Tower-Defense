@@ -1199,29 +1199,72 @@
       ctx.fill();
     }
   };
+  // 胶水陷阱重新建模（设计书 273）：原来是一团琥珀色的不规则形状，看着像只小动物；
+  // 现在是一个陶罐，罐口溢出的胶顺着罐身往下淌（三道垂滴），罐底一滩发亮的胶
   M.glueTrap = (ctx) => {
-    ctx.fillStyle = '#e0a63a';
+    const amber = (y0, y1) => {
+      const g = ctx.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, '#ffd977');
+      g.addColorStop(1, '#d98a1e');
+      return g;
+    };
+    // 罐底那滩胶
+    ctx.fillStyle = amber(8, 18);
     ctx.strokeStyle = OUT;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-15, 8);
-    ctx.quadraticCurveTo(-17, -6, -4, -9);
-    ctx.quadraticCurveTo(6, -14, 12, -5);
-    ctx.quadraticCurveTo(19, 2, 13, 9);
-    ctx.lineTo(8, 9);
-    ctx.quadraticCurveTo(7, 17, 4, 9);
-    ctx.lineTo(-5, 9);
-    ctx.quadraticCurveTo(-7, 15, -9, 9);
+    ctx.ellipse(1, 13, 18, 5.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ell(ctx, -8, 11.5, 5, 1.4, 'rgba(255,250,215,0.75)');
+    // 陶罐
+    const pg = ctx.createLinearGradient(-11, 0, 11, 0);
+    pg.addColorStop(0, '#7a4a2c');
+    pg.addColorStop(0.35, '#b9784a');
+    pg.addColorStop(1, '#5e3820');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.moveTo(-8, -9);
+    ctx.quadraticCurveTo(-14, -2, -11, 8);
+    ctx.quadraticCurveTo(-9, 13, 0, 13);
+    ctx.quadraticCurveTo(9, 13, 11, 8);
+    ctx.quadraticCurveTo(14, -2, 8, -9);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ell(ctx, -5, -3, 5, 3, 'rgba(255,240,170,0.7)');
-    ctx.strokeStyle = 'rgba(255,230,150,0.9)';
-    ctx.lineWidth = 1.4;
+    // 罐身一道浅色釉带
+    ctx.strokeStyle = 'rgba(255,220,170,0.35)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(14, 4);
-    ctx.quadraticCurveTo(19, 8, 17, 12);
+    ctx.moveTo(-11.5, 3);
+    ctx.quadraticCurveTo(0, 6, 11.5, 3);
     ctx.stroke();
+    // 罐口 + 溢出的胶（圆顶）和三道垂滴
+    ctx.fillStyle = amber(-16, 4);
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-10, -9);
+    ctx.quadraticCurveTo(-10, -17, 0, -17);
+    ctx.quadraticCurveTo(10, -17, 10, -9);
+    // 右侧垂滴
+    ctx.quadraticCurveTo(10.5, -3, 9, 1);
+    ctx.quadraticCurveTo(7.5, 4, 6.5, 0);
+    ctx.quadraticCurveTo(6, -4, 4, -6);
+    // 中间长垂滴
+    ctx.quadraticCurveTo(2, 2, 0.5, 6);
+    ctx.quadraticCurveTo(-1.5, 9, -2.5, 5);
+    ctx.quadraticCurveTo(-3, 0, -4.5, -5);
+    // 左侧短垂滴
+    ctx.quadraticCurveTo(-6, -1, -7.5, -1);
+    ctx.quadraticCurveTo(-9.5, -1, -9.8, -5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 高光
+    ell(ctx, -4, -13, 3.6, 1.6, 'rgba(255,252,225,0.85)');
+    ell(ctx, -1.2, 4.5, 0.9, 1.3, 'rgba(255,252,225,0.8)');
+    ell(ctx, 8, -1, 0.8, 1.1, 'rgba(255,252,225,0.7)');
   };
   M.rageDraught = (ctx) => {
     flask(ctx, '#ff6a2a', (c) => {

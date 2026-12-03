@@ -3540,21 +3540,60 @@
       ellipse(ctx, 8, -18, 4, 4, '#ffb347');
       ellipse(ctx, 8, -18, 2, 2, '#fff3c4');
     },
+    // 修补包（设计书 273）：创可贴有立体感——两端肤色带竖直渐变和透气小孔，中间白色纱布垫有织纹，红十字带暗边
     patch(ctx) {
       ctx.save();
       ctx.rotate(-0.6);
-      roundRect(ctx, -18, -7, 36, 14, 6);
-      ctx.fillStyle = '#f5d7b3';
+      const bg = ctx.createLinearGradient(0, -7, 0, 7);
+      bg.addColorStop(0, '#fde6c8');
+      bg.addColorStop(1, '#e0b48a');
+      roundRect(ctx, -18, -7, 36, 14, 6.5);
+      ctx.fillStyle = bg;
       ctx.fill();
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(-6, -7, 12, 14);
-      ctx.strokeRect(-6, -7, 12, 14);
-      ctx.fillStyle = '#e04848';
-      ctx.fillRect(-1.5, -4, 3, 8);
-      ctx.fillRect(-4, -1.5, 8, 3);
+      // 透气孔
+      ctx.fillStyle = 'rgba(150,100,60,0.45)';
+      for (const x of [-14, -10.5, 10.5, 14]) for (const y of [-2.5, 2.5]) {
+        ctx.beginPath();
+        ctx.arc(x, y, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 纱布垫
+      const pg = ctx.createLinearGradient(0, -6, 0, 6);
+      pg.addColorStop(0, '#ffffff');
+      pg.addColorStop(1, '#dfe3ea');
+      ctx.fillStyle = pg;
+      roundRect(ctx, -6.5, -6, 13, 12, 1.5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(60,50,40,0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(150,160,175,0.35)';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      for (let k = -4; k <= 4; k += 2.6) {
+        ctx.moveTo(k, -5.5);
+        ctx.lineTo(k, 5.5);
+      }
+      ctx.stroke();
+      // 红十字
+      ctx.fillStyle = '#c93a3a';
+      ctx.fillRect(-1.6, -4.2, 3.2, 8.4);
+      ctx.fillRect(-4.2, -1.6, 8.4, 3.2);
+      ctx.fillStyle = '#ff7a6a';
+      ctx.fillRect(-1.6, -4.2, 3.2, 1.2);
+      ctx.fillRect(-4.2, -1.6, 2.6, 1);
+      // 上沿高光
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-15, -5);
+      ctx.lineTo(-8, -5);
+      ctx.moveTo(8, -5);
+      ctx.lineTo(15, -5);
+      ctx.stroke();
       ctx.restore();
     },
     // 药瓶重新建模（设计书 272）：原来是一整块颜色填满的瓶子；现在是透明玻璃 + 里面装的药水（液面、气泡），玻璃上一道高光，软木塞有明暗
