@@ -793,7 +793,7 @@
       });
       on('weakHit', (e) => {
         this.fx.push({ kind: 'ring', x: e.x, y: e.y, r0: 10, r1: 110, color: '#ffb340', w: 6, life: 0.45, age: 0, flat: 0.7 });
-        this.fx.push({ kind: 'glow', x: e.x, y: e.y, r: 70, color: '#ffd07a', life: 0.35, age: 0 });
+        this.fx.push({ kind: 'glow', x: e.x, y: e.y, r: 70, color: '#ffd07a', life: 0.35, age: 0, a: 0.75, soft: true });
         this.text(e.x, e.y - 40, '破绽！', '#ffd07a', 26, 1.0);
         this.shake = Math.max(this.shake, 6);
         if (this.vfx) this.vfx.spawn(14, () => ({ kind: 'spark', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 320, vy: -60 - Math.random() * 200, g: 260, life: 0.6, r: 2.4, color: '#ffd07a' }));
@@ -836,7 +836,7 @@
       });
       on('rageBroken', (e) => {
         this.fx.push({ kind: 'ring', x: e.x, y: e.y, r0: 16, r1: 170, color: '#ffffff', w: 8, life: 0.5, age: 0, flat: 0.7 });
-        this.fx.push({ kind: 'glow', x: e.x, y: e.y, r: 110, color: '#ffd07a', life: 0.4, age: 0 });
+        this.fx.push({ kind: 'glow', x: e.x, y: e.y, r: 110, color: '#ffd07a', life: 0.4, age: 0, a: 0.7, soft: true });
         this.text(e.x, e.y - 50, '打断！', '#ffffff', 34, 1.2);
         this.bark('rageBroken', 0.4);
         this.shake = Math.max(this.shake, 10);
@@ -932,7 +932,7 @@
         const x = e.d.x;
         const y = e.d.y;
         this.fx.push({ kind: 'ring', x, y, r0: 10, r1: 90, color: df.color, w: 4, life: 0.5, age: 0, flat: 0.6 });
-        this.fx.push({ kind: 'glow', x, y, r: 50, color: df.color, life: 0.4, age: 0 });
+        this.fx.push({ kind: 'glow', x, y, r: 50, color: df.color, life: 0.4, age: 0, soft: true });
         this.bark('loot', 0.2);
         if (e.kind === 'frost') this.fx.push({ kind: 'ring', x: C.width / 2, y: (C.fieldTop + C.fieldBottom) / 2, r0: 40, r1: 900, color: '#b8f0ff', w: 6, life: 0.7, age: 0, flat: 0.5 });
         this.text(x, y - 26, df.name, df.color, 22, 1.0);
@@ -945,7 +945,10 @@
         const y = battle.heroY - 60;
         const col = e.count >= 50 ? '#ff5a4f' : e.count >= 30 ? '#ff9a3c' : '#ffd23f';
         this.fx.push({ kind: 'ring', x, y, r0: 10, r1: 150 + e.count, color: col, w: 5, life: 0.6, age: 0, flat: 0.5 });
-        this.fx.push({ kind: 'glow', x, y, r: 62, color: col, life: 0.55, age: 0 });
+        // 原来是带白热核心、满透明度的光晕直接叠在英雄身上，加法混合饱和成一块实心圆盘把英雄盖住（设计书 236）：
+        // 改成没有核心、较淡、更大的光晕，再加一圈从脚下扩散的扁光环
+        this.fx.push({ kind: 'glow', x, y: y + 20, r: 90, color: col, life: 0.6, age: 0, a: 0.38, soft: true });
+        this.fx.push({ kind: 'ring', x: C.heroX, y: battle.heroY + 4, r0: 14, r1: 90, color: col, w: 4, life: 0.5, age: 0, flat: 0.32 });
         const bits = [];
         if (e.aspd) bits.push(`攻速 +${Math.round(e.aspd * 100)}%`);
         if (e.atk) bits.push(`攻击 +${Math.round(e.atk * 100)}%`);
@@ -1256,7 +1259,7 @@
         for (let i = 0; i < n; i++) {
           this.fx.push({ kind: 'spirit', x: m.x + (Math.random() - 0.5) * m.def.size, y: m.y + m.yOffset - m.def.size * (m.def.hitH === undefined ? 0.6 : m.def.hitH), vx: (Math.random() - 0.5) * 50, vy: -40 - Math.random() * 70, r: 6 + Math.random() * 8, color: this.scene.palette.mote, life: 0.8 + Math.random() * 0.6, age: 0 });
         }
-        this.fx.push({ kind: 'glow', x: m.x, y: m.y + m.yOffset - m.def.size * (m.def.hitH === undefined ? 0.6 : m.def.hitH), r: m.def.size * 2.6, color: this.scene.palette.rim, life: 0.3, age: 0 });
+        this.fx.push({ kind: 'glow', x: m.x, y: m.y + m.yOffset - m.def.size * (m.def.hitH === undefined ? 0.6 : m.def.hitH), r: m.def.size * 2.6, color: this.scene.palette.rim, life: 0.3, age: 0, soft: true });
       }
       this.burst(m.x, m.y + m.yOffset - m.def.size * (m.def.hitH === undefined ? 0.5 : m.def.hitH), '#ffe28a', m.def.boss ? 40 : 10, m.def.boss ? 320 : 160);
       // 按章节主题多溅一点"这个地方的东西"（叶子 / 沙尘 / 冰晶 / 火星 …）
@@ -4830,7 +4833,7 @@
             break;
           }
           case 'glow':
-            TD.art.drawGlow(ctx, f.x, f.y, f.r * (0.7 + k * 0.6), f.color, 1 - k, true);
+            TD.art.drawGlow(ctx, f.x, f.y, f.r * (0.7 + k * 0.6), f.color, (1 - k) * (f.a || 1), !f.soft);
             break;
           case 'spirit':
             f.x += f.vx * dt;
@@ -4867,6 +4870,24 @@
             S.star(ctx, f.x, f.y - k * 30, 8 * (1 - k) + 2);
             break;
           case 'ring':
+            if (typeof f.color === 'string' && f.color[0] === '#') {
+              // 十六进制色 + 线宽 w + 压扁 flat：扩散的描边光环（和 vfx.js 的 ring 一样，设计书 236）。
+              // 以前这种写法也走下面的"前缀色 + 透明度"分支，拼出无效颜色，结果画成一块沿用上一次填充色的实心圆盘
+              const a = 1 - k;
+              const r = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 2.2));
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.translate(f.x, f.y);
+              if (f.flat) ctx.scale(1, f.flat);
+              ctx.strokeStyle = TD.art.rgba(f.color, 0.25 * a);
+              ctx.lineWidth = (f.w || 3) * 3;
+              ctx.beginPath();
+              ctx.arc(0, 0, r, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.strokeStyle = TD.art.rgba(f.color, 0.9 * a);
+              ctx.lineWidth = f.w || 3;
+              ctx.stroke();
+              break;
+            }
             ctx.globalAlpha = 1 - k;
             ctx.fillStyle = f.color + (0.35 * (1 - k)).toFixed(2) + ')';
             ctx.beginPath();
