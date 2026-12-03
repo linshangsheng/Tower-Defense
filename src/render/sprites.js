@@ -3656,11 +3656,76 @@
       ctx.quadraticCurveTo(4, 12, 10, 18);
       ctx.stroke();
     },
+    // 攻击强化（设计书 275）：原来是一根细箭 + 一个红色"+"字；现在是一支有模型的箭（钢箭头、红色尾羽、受光木杆）斜指右上，
+    // 右下角一个金色的上箭头徽章
     arrowUp(ctx) {
-      arrowShape(ctx, 0, 0, 30, -Math.PI / 4, '#ffd23f');
-      ctx.fillStyle = '#e04848';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText('+', 6, 14);
+      ctx.save();
+      ctx.translate(-3, 2);
+      ctx.rotate(-Math.PI / 4);
+      // 木杆
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-17, 0);
+      ctx.lineTo(9, 0);
+      ctx.stroke();
+      ctx.strokeStyle = '#a86e44';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,220,170,0.8)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-13, -0.8);
+      ctx.lineTo(8, -0.8);
+      ctx.stroke();
+      // 箭头
+      const hg = ctx.createLinearGradient(0, -6, 0, 6);
+      hg.addColorStop(0, '#ffffff');
+      hg.addColorStop(0.5, '#cfd6de');
+      hg.addColorStop(1, '#7d8794');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.moveTo(19, 0);
+      ctx.lineTo(7, -6);
+      ctx.lineTo(9.5, 0);
+      ctx.lineTo(7, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      // 尾羽
+      for (const sg of [-1, 1]) {
+        ctx.fillStyle = sg < 0 ? '#ff6b5a' : '#c93a3a';
+        ctx.beginPath();
+        ctx.moveTo(-8, sg * 1.2);
+        ctx.quadraticCurveTo(-13, sg * 7, -19, sg * 6.5);
+        ctx.lineTo(-16, sg * 1.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      ctx.restore();
+      // 金色上箭头徽章
+      const bx = 11;
+      const by = 11;
+      const bg = ctx.createLinearGradient(0, by - 7, 0, by + 7);
+      bg.addColorStop(0, '#ffe680');
+      bg.addColorStop(1, '#e09a1a');
+      ellipse(ctx, bx, by, 7.5, 7.5, bg, OUTLINE, 1.6);
+      ctx.fillStyle = '#fffbe8';
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 4.6);
+      ctx.lineTo(bx + 4, by + 0.4);
+      ctx.lineTo(bx + 1.5, by + 0.4);
+      ctx.lineTo(bx + 1.5, by + 4.2);
+      ctx.lineTo(bx - 1.5, by + 4.2);
+      ctx.lineTo(bx - 1.5, by + 0.4);
+      ctx.lineTo(bx - 4, by + 0.4);
+      ctx.closePath();
+      ctx.fill();
     },
     eye(ctx) {
       ctx.fillStyle = '#fff';
