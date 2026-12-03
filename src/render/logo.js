@@ -365,9 +365,13 @@
   // 标题画面上的徽章：缓慢呼吸的光
   L.liveEmblem = function (size) {
     const c = document.createElement('canvas');
-    c.width = c.height = size;
+    // 高清屏（设计书 236）：画布按倍率画，显示尺寸不变
+    const k = (TD.game && TD.game.hdScale > 1 && TD.game.hdScale) || 1;
+    c.width = c.height = Math.round(size * k);
+    if (k > 1) c.style.width = c.style.height = size + 'px';
     c.className = 'title-emblem';
     const ctx = c.getContext('2d');
+    ctx.scale(c.width / size, c.height / size);
     let start = 0;
     const tick = (ts) => {
       if (!c.isConnected && start) return;
