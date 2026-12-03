@@ -158,11 +158,13 @@
         const h = (C.fieldBottom - C.fieldTop) / battle.lanes;
         return { y0: C.fieldTop + lane * h, h };
       };
-      const iceLane = (lane, n) => {
+      // mass：全场一起结冰（暴风雪、时停）时每条车道都调一次。五条车道的闪光、冰雾和冰刺叠在一起会把整个战场刷成一片白，
+      // 怪都看不见了：这时不闪车道（全场的扫光 / 时钟圈已经交代了"冻住了"），冰雾、冰刺都只留三分之一左右
+      const iceLane = (lane, n, mass) => {
         const { y0, h } = laneBox(lane);
-        V.laneFlash(C.wallX, C.width, y0, h);
-        V.shards(C.wallX + 40, Math.min(C.width - 20, C.wallX + battle.range + 80), y0 + h * 0.7, n);
-        V.iceSpikes(C.wallX + 60, Math.min(C.width - 40, C.wallX + battle.range + 40), y0 + h * 0.8, Math.round(n * 0.6));
+        if (!mass) V.laneFlash(C.wallX, C.width, y0, h);
+        V.shards(C.wallX + 40, Math.min(C.width - 20, C.wallX + battle.range + 80), y0 + h * 0.7, mass ? Math.round(n * 0.5) : n);
+        V.iceSpikes(C.wallX + 60, Math.min(C.width - 40, C.wallX + battle.range + 40), y0 + h * 0.8, Math.round(n * (mass ? 0.3 : 0.6)), mass ? 4 : 14);
       };
       const wallHeal = (big) => V.heal(C.wallX - 30, C.fieldTop + 20, C.fieldBottom - 20, big);
       on('rainArrow', (e) => (V ? V.rainArrow(e.x, e.y) : this.fx.push({ kind: 'fallArrow', x: e.x, y: e.y, life: 0.18, age: 0 })));
@@ -308,7 +310,7 @@
           this.shake = Math.max(this.shake, 22);
         } else if (e.id === 'blizzard') {
           V.frostSweep(C.width, C.height);
-          for (let l = 0; l < battle.lanes; l++) iceLane(l, 14);
+          for (let l = 0; l < battle.lanes; l++) iceLane(l, 14, true);
           this.fx.push({ kind: 'flash', color: '#dff4ff', life: 0.3, age: -0.5 });
         } else if (e.id === 'flood') {
           V.flood(C.wallX - 30, C.width, C.fieldTop - 10, C.fieldBottom + 10);
@@ -319,7 +321,7 @@
           this.fx.push({ kind: 'flash', color: '#fff2c4', life: 0.4, age: 0 });
         } else if (e.id === 'chrono') {
           V.chronoRings(C.heroX + 10, battle.heroY, C.width, C.height);
-          for (let l = 0; l < battle.lanes; l++) iceLane(l, 10);
+          for (let l = 0; l < battle.lanes; l++) iceLane(l, 10, true);
         } else itemFx(e);
       });
       // v1.05 新增道具的特效（设计书 107）：大多是现成特效换颜色 / 组合，少数用 vfx3 里新做的石刺 / 雾 / 渔网
@@ -3134,7 +3136,7 @@
       // 冷光
       const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
       // 上下边缘羽化：原来顶上从 0 直接跳到 0.1、底下停在 0.26～0.4，车道冻住时是一块硬边的白板
-      const ia = (freeze ? 0.4 : 0.26) * fade;
+      const ia = (freeze ? 0.4 : 0.26) * fade * (0.5 + 0.5 * (this._iceDense || 1));
       g.addColorStop(0, 'rgba(170,225,255,0)');
       g.addColorStop(0.3, `rgba(180,230,255,${ia * 0.45})`);
       g.addColorStop(0.75, `rgba(200,240,255,${ia})`);
@@ -3190,13 +3192,13 @@
           ctx.fill();
           ctx.restore();
         }
-        TD.art.drawGlow(ctx, cx, by - ch * 0.8, ch * 0.9, '#bfe8ff', 0.35 * fade, true);
+        TD.art.drawGlow(ctx, cx, by - ch * 0.8, ch * 0.9, '#bfe8ff', 0.35 * fade * (this._iceDense || 1), true);
       }
       // 冷雾
       ctx.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 4; k++) {
         const mx = x0 + ((k * 290 + this.t * (18 + k * 6)) % (x1 - x0 + 200)) - 100;
-        TD.art.drawGlow(ctx, mx, y0 + h * 0.6, h * 0.8, '#cfeaff', 0.16 * fade, true);
+        TD.art.drawGlow(ctx, mx, y0 + h * 0.6, h * 0.8, '#cfeaff', 0.16 * fade * (this._iceDense || 1), true);
       }
       // 飘雪
       ctx.fillStyle = `rgba(255,255,255,${0.8 * fade})`;
@@ -3213,11 +3215,15 @@
     drawLaneEffects(b) {
       const ctx = this.ctx;
       const h = (C.fieldBottom - C.fieldTop) / b.lanes;
+      // 同时结冰的车道数：三条以上（暴风雪、时停）时每条车道的冷光、冰晶光晕和冷雾都减弱，不然叠在一起整片战场发白
+      let iceN = 0;
+      for (const e of b.laneEffects) if ((e.type === 'frost' || e.type === 'freeze') && b.time < e.until) iceN++;
+      this._iceDense = iceN >= 3 ? 0.4 : 1;
       for (const e of b.laneEffects) {
         const y0 = C.fieldTop + e.lane * h;
         const fade = Math.min(1, (e.until - b.time) * 2);
         ctx.save();
-        ctx.globalAlpha = 0.3 * fade;
+        ctx.globalAlpha = 0.3 * fade * (e.type === 'frost' || e.type === 'freeze' ? 0.5 + 0.5 * this._iceDense : 1);
         // 车道效果的底色（设计书 238）：原来是一块硬边长方形，改成上下边缘羽化的渐变带
         const lc = e.type === 'freeze' ? '#cdeeff' : e.type === 'poison' ? '#6fd36a' : e.type === 'lava' ? '#ff7a3d' : '#8fd8ff';
         const lg = ctx.createLinearGradient(0, y0, 0, y0 + h);

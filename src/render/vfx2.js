@@ -189,20 +189,22 @@
       const x = -120 + (f.w + 240) * p;
       const fade = k > 0.65 ? Math.max(0, (1 - k) / 0.35) : 1;
       ctx.globalCompositeOperation = 'lighter';
-      // 光墙
-      const g = ctx.createLinearGradient(x - 160, 0, x + 40, 0);
+      // 光墙：前沿 60px 里柔和地淡出（原来最后 10px 从 0.9 的纯白直接掉到 0，是一道硬边），峰值也压低
+      const g = ctx.createLinearGradient(x - 180, 0, x + 60, 0);
       g.addColorStop(0, rgba('#9fdcff', 0));
-      g.addColorStop(0.7, rgba('#bfe8ff', 0.5 * fade));
-      g.addColorStop(0.95, rgba('#ffffff', 0.9 * fade));
+      g.addColorStop(0.55, rgba('#bfe8ff', 0.32 * fade));
+      g.addColorStop(0.76, rgba('#ffffff', 0.6 * fade));
       g.addColorStop(1, rgba('#ffffff', 0));
       ctx.fillStyle = g;
-      ctx.fillRect(x - 160, 0, 200, f.h);
-      // 身后留下的冷光
-      const tg = ctx.createLinearGradient(0, 0, x, 0);
-      tg.addColorStop(0, rgba('#8fd0ff', 0.18 * fade));
-      tg.addColorStop(1, rgba('#bfe8ff', 0.3 * fade));
+      ctx.fillRect(x - 180, 0, 240, f.h);
+      // 身后留下的冷光：一直铺到光墙里、末端淡到 0，和光墙接上，不再有一道竖直的边
+      const tx = Math.max(1, x - 40);
+      const tg = ctx.createLinearGradient(0, 0, tx, 0);
+      tg.addColorStop(0, rgba('#8fd0ff', 0.12 * fade));
+      tg.addColorStop(0.8, rgba('#bfe8ff', 0.18 * fade));
+      tg.addColorStop(1, rgba('#bfe8ff', 0));
       ctx.fillStyle = tg;
-      ctx.fillRect(0, 0, Math.max(0, x - 100), f.h);
+      ctx.fillRect(0, 0, tx, f.h);
       // 光墙上的冰晶尖刺
       ctx.fillStyle = rgba('#ffffff', 0.7 * fade);
       for (let i = 0; i < 14; i++) {
@@ -340,11 +342,11 @@
       ctx.restore();
     },
     clock(ctx, f, k) {
-      ctx.globalCompositeOperation = 'lighter';
-      // 全屏冷紫色的一层
-      const tint = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.2;
-      ctx.fillStyle = rgba('#7a60ff', tint);
+      // 全屏冷紫色的一层：普通混合（染色、略压暗），不用加色——加色在亮场景（沼泽、雪原）上只会把整屏刷白
+      const tint = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.16;
+      ctx.fillStyle = rgba('#4a3aa8', tint);
       ctx.fillRect(0, 0, f.W, f.H);
+      ctx.globalCompositeOperation = 'lighter';
       ctx.translate(f.x, f.y);
       ctx.scale(1, 0.62);
       for (let r = 0; r < 3; r++) {

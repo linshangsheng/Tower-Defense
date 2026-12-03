@@ -200,12 +200,12 @@
     }
 
     // 冰刺：车道上一根根冰晶从地里长出来，停一会儿再碎成冰屑（冰冻领域）
-    iceSpikes(x0, x1, y, n) {
+    iceSpikes(x0, x1, y, n, smokeN) {
       for (let i = 0; i < n; i++) {
         const x = rnd(x0, x1);
         this.fx.push({ kind: 'iceSpike', x, y: y + rnd(-14, 14), h: rnd(30, 70), w: rnd(7, 13), lean: rnd(-0.25, 0.25), life: rnd(1.1, 1.7), age: -rnd(0, 0.35) });
       }
-      this.spawn(14, () => ({ kind: 'smoke', x: rnd(x0, x1), y: y + rnd(-10, 14), vx: rnd(-14, 14), vy: rnd(-24, -8), life: rnd(1.0, 1.6), r: rnd(12, 22), color: '#bfe4ff' }));
+      this.spawn(smokeN === undefined ? 14 : smokeN, () => ({ kind: 'smoke', x: rnd(x0, x1), y: y + rnd(-10, 14), vx: rnd(-14, 14), vy: rnd(-24, -8), life: rnd(1.0, 1.6), r: rnd(12, 22), color: '#bfe4ff' }));
     }
 
     // 暗夜关：特效在黑幕上挖出的光（设计书 57.3）
