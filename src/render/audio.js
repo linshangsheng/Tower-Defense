@@ -15,7 +15,20 @@
     A.ctx = new AC();
     A.master = A.ctx.createGain();
     A.master.gain.value = 0.35 * A.volume;
-    A.master.connect(A.ctx.destination);
+    // 软限幅压缩器：密集交火或大技能并发时避免音频削波炸音
+    if (typeof A.ctx.createDynamicsCompressor === 'function') {
+      const comp = A.ctx.createDynamicsCompressor();
+      comp.threshold.value = -10;
+      comp.knee.value = 12;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.12;
+      A.master.connect(comp);
+      comp.connect(A.ctx.destination);
+      A.limiter = comp;
+    } else {
+      A.master.connect(A.ctx.destination);
+    }
     return A.ctx;
   }
 
@@ -91,23 +104,33 @@
     o.stop(t0 + dur + 0.02);
   }
 
-  function noise(dur, vol, filterFreq) {
-    const ctx = A.ctx;
-    const len = Math.floor(ctx.sampleRate * dur);
+  let sharedNoiseBuf = null;
+  function getNoiseBuffer(ctx) {
+    if (sharedNoiseBuf && sharedNoiseBuf.sampleRate === ctx.sampleRate) return sharedNoiseBuf;
+    const len = Math.max(1024, Math.floor(ctx.sampleRate * 1.0));
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    sharedNoiseBuf = buf;
+    return buf;
+  }
+
+  function noise(dur, vol, filterFreq) {
+    const ctx = A.ctx;
+    const t0 = ctx.currentTime;
+    const dSec = Math.max(0.02, Math.min(1.0, dur || 0.08));
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = getNoiseBuffer(ctx);
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
     f.frequency.value = filterFreq || 1200;
     const g = ctx.createGain();
-    g.gain.value = vol || 0.3;
+    g.gain.setValueAtTime(vol || 0.3, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dSec);
     src.connect(f);
     f.connect(g);
     g.connect(A.dest || A.master);
-    src.start();
+    src.start(t0, Math.random() * Math.max(0, 1.0 - dSec), dSec);
   }
 
   const SOUNDS = {

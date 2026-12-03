@@ -1138,21 +1138,138 @@
     // 各章专属的地面细节（设计书 166）
     groundDetail(g, P, r, W, top, bottom, lanes);
 
-    // ===== 5. 城墙后的村子：剪影小屋 + 暖色的窗灯 =====
-    g.fillStyle = rgba(P.fore, 0.55);
-    g.fillRect(0, top, C.wallX - 60, bottom - top);
-    for (let i = 0; i < 4; i++) {
-      const y = top + 70 + i * 130;
-      g.fillStyle = '#132a22';
-      g.fillRect(16, y + 6, 50, 32);
+    // ===== 5. 城墙后的村子：多层次中世纪小镇剪影（木骨房屋、斜坡瓦顶、烟囱炊烟、暖光窗格、远方塔楼与石道） =====
+    const vW = C.wallX - 58;
+    const vBg = g.createLinearGradient(0, 0, vW, 0);
+    vBg.addColorStop(0, rgba(P.fore, 0.72));
+    vBg.addColorStop(1, rgba(P.fore, 0.32));
+    g.fillStyle = vBg;
+    g.fillRect(0, top, vW, bottom - top);
+    // 村内微弱的石板小路与院墙层次
+    g.fillStyle = 'rgba(255,240,210,0.035)';
+    g.fillRect(vW - 22, top, 20, bottom - top);
+    const houses = [
+      { y: top + 56, w: 54, h: 36, roofH: 26, style: 'gable', ch: true },
+      { y: top + 188, w: 48, h: 42, roofH: 30, style: 'tower', ch: false },
+      { y: top + 332, w: 58, h: 38, roofH: 24, style: 'cottage', ch: true },
+      { y: top + 468, w: 52, h: 34, roofH: 25, style: 'gable', ch: true },
+    ];
+    for (let i = 0; i < houses.length; i++) {
+      const hs = houses[i];
+      const hx = 12 + (i % 2 ? 6 : 0);
+      const hy = hs.y;
+      const hw = hs.w;
+      const hh = hs.h;
+      const rh = hs.roofH;
+      // 屋后投影
+      g.fillStyle = 'rgba(0,0,0,0.38)';
       g.beginPath();
-      g.moveTo(10, y + 8);
-      g.lineTo(41, y - 16);
-      g.lineTo(72, y + 8);
+      g.ellipse(hx + hw * 0.5, hy + hh + 5, hw * 0.62, 6, 0, 0, Math.PI * 2);
       g.fill();
-      A.drawGlow(g, 41, y + 22, 26, P.window, 0.6);
+      // 烟囱与淡淡炊烟
+      if (hs.ch) {
+        const cx = hx + hw * 0.72;
+        g.fillStyle = '#181c26';
+        g.fillRect(cx, hy - rh * 0.85, 8, rh * 0.7);
+        g.fillStyle = '#2a303e';
+        g.fillRect(cx - 1.5, hy - rh * 0.88, 11, 3);
+        for (let sm = 0; sm < 3; sm++) {
+          g.fillStyle = `rgba(210,220,235,${0.08 - sm * 0.022})`;
+          g.beginPath();
+          g.ellipse(cx + 4 - sm * 5, hy - rh * 0.98 - sm * 9, 5 + sm * 4, 3 + sm * 2, -0.2, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      // 墙体（暖灰石墙/灰泥，右上微微受光）
+      const wg = g.createLinearGradient(hx, hy, hx + hw, hy + hh);
+      wg.addColorStop(0, '#1e2734');
+      wg.addColorStop(0.55, '#2b3544');
+      wg.addColorStop(1, '#151b26');
+      g.fillStyle = wg;
+      g.fillRect(hx, hy + 4, hw, hh);
+      // 木骨架构（横梁与斜撑）
+      g.strokeStyle = 'rgba(10,12,18,0.65)';
+      g.lineWidth = 1.6;
+      g.strokeRect(hx + 0.5, hy + 4.5, hw - 1, hh - 1);
+      g.beginPath();
+      g.moveTo(hx, hy + hh * 0.55);
+      g.lineTo(hx + hw, hy + hh * 0.55);
+      g.moveTo(hx + hw * 0.22, hy + 5);
+      g.lineTo(hx + hw * 0.22, hy + hh + 3);
+      g.moveTo(hx + hw * 0.78, hy + 5);
+      g.lineTo(hx + hw * 0.78, hy + hh + 3);
+      g.stroke();
+      // 石砌屋基
+      g.fillStyle = 'rgba(12,16,24,0.6)';
+      g.fillRect(hx - 1, hy + hh - 3, hw + 2, 7);
+      // 屋顶（斜瓦顶 + 屋檐阴影 + 受光屋脊）
+      const roofG = g.createLinearGradient(hx, hy - rh, hx + hw, hy + 8);
+      roofG.addColorStop(0, hs.style === 'tower' ? '#36445e' : '#3a2c38');
+      roofG.addColorStop(1, '#141724');
+      g.fillStyle = roofG;
+      g.beginPath();
+      if (hs.style === 'tower') {
+        g.moveTo(hx - 6, hy + 7);
+        g.quadraticCurveTo(hx + hw * 0.22, hy - rh * 0.35, hx + hw * 0.5, hy - rh);
+        g.quadraticCurveTo(hx + hw * 0.78, hy - rh * 0.35, hx + hw + 6, hy + 7);
+      } else {
+        g.moveTo(hx - 8, hy + 8);
+        g.lineTo(hx + hw * 0.5, hy - rh);
+        g.lineTo(hx + hw + 8, hy + 8);
+      }
+      g.closePath();
+      g.fill();
+      // 瓦片层纹
+      g.strokeStyle = 'rgba(255,235,210,0.08)';
+      g.lineWidth = 1;
+      for (let t = 1; t <= 3; t++) {
+        const u = t / 4;
+        g.beginPath();
+        g.moveTo(hx + hw * 0.5 - (hw * 0.5 + 6) * u, hy - rh + (rh + 8) * u);
+        g.lineTo(hx + hw * 0.5 + (hw * 0.5 + 6) * u, hy - rh + (rh + 8) * u);
+        g.stroke();
+      }
+      // 屋顶右斜边受光高光
+      g.strokeStyle = rgba(P.rim, 0.32);
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(hx + hw * 0.5, hy - rh + 1);
+      g.lineTo(hx + hw + 6, hy + 7);
+      g.stroke();
+      // 檐下阴影
+      g.fillStyle = 'rgba(0,0,0,0.45)';
+      g.fillRect(hx, hy + 6, hw, 4);
+      // 暖光拱窗 + 窗棂 + 外溢暖光
+      const wx = hx + hw * 0.5;
+      const wy = hy + hh * 0.56;
+      A.drawGlow(g, wx, wy, 30, P.window, 0.48);
       g.fillStyle = P.window;
-      g.fillRect(36, y + 17, 10, 9);
+      g.beginPath();
+      g.arc(wx, wy - 2, 5.5, Math.PI, 0);
+      g.lineTo(wx + 5.5, wy + 6);
+      g.lineTo(wx - 5.5, wy + 6);
+      g.closePath();
+      g.fill();
+      // 窗框与十字窗棂
+      g.strokeStyle = '#1b1614';
+      g.lineWidth = 1.3;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(wx, wy - 7.5);
+      g.lineTo(wx, wy + 6);
+      g.moveTo(wx - 5.5, wy);
+      g.lineTo(wx + 5.5, wy);
+      g.stroke();
+      // 窗台小石条
+      g.fillStyle = '#3c4252';
+      g.fillRect(wx - 7, wy + 6, 14, 2.2);
+      // 阁楼小圆窗（奇数屋）
+      if (i % 2 === 0) {
+        g.fillStyle = rgba(P.window, 0.78);
+        g.beginPath();
+        g.arc(wx, hy - rh * 0.25, 2.8, 0, Math.PI * 2);
+        g.fill();
+      }
     }
 
     // ===== 6. 光束（单独一张，每帧加色叠加、缓慢明暗） =====
@@ -1178,55 +1295,88 @@
       sg.fill();
     }
 
-    // ===== 7. 前景：景深雾 + 上下剪影 + 暗角 =====
+    // ===== 7. 前景：景深雾 + 分层草叶岩石剪影 + 暗角 =====
     const front = canvas(W, H);
     const ft = front.getContext('2d');
     // 远处（右侧怪物出生的地方）淡淡的雾
     const depth = ft.createLinearGradient(W * 0.62, 0, W, 0);
     depth.addColorStop(0, rgba(P.fog, 0));
-    depth.addColorStop(1, rgba(P.fog, 0.16));
+    depth.addColorStop(1, rgba(P.fog, 0.14));
     ft.fillStyle = depth;
     ft.fillRect(0, top, W, bottom - top);
     // 上方的车道更远：一层很淡的冷雾
     const vf = ft.createLinearGradient(0, top, 0, top + laneH * 1.4);
-    vf.addColorStop(0, rgba(P.fog, 0.16));
+    vf.addColorStop(0, rgba(P.fog, 0.14));
     vf.addColorStop(1, rgba(P.fog, 0));
     ft.fillStyle = vf;
     ft.fillRect(0, top, W, laneH * 1.4);
-    // 底部前景：深色的大草叶剪影（只在战场下方）
-    ft.fillStyle = P.fore;
+    // 底部前景：两层自然曲线草丛 + 岩石剪影（外层略亮带极细轮廓光，内层纯深色压底）
+    ft.fillStyle = rgba(P.tuft || P.fore, 0.72);
     ft.beginPath();
     ft.moveTo(0, H);
-    for (let x = 0; x <= W; x += 14 + r() * 18) {
-      const h = 24 + r() * 46;
-      ft.lineTo(x, bottom + 34 - h * 0.25);
-      ft.quadraticCurveTo(x + 6 + r() * 10, bottom + 30 - h, x + 12 + r() * 10, bottom + 22 - h * 0.6);
+    for (let x = -10; x <= W + 20; x += 22 + r() * 20) {
+      const h = 18 + r() * 34;
+      const lean = (r() - 0.5) * 16;
+      ft.lineTo(x, bottom + 36);
+      ft.quadraticCurveTo(x + lean * 0.4, bottom + 32 - h * 0.65, x + lean, bottom + 32 - h);
+      ft.quadraticCurveTo(x + 8 + lean * 0.4, bottom + 32 - h * 0.55, x + 14, bottom + 36);
     }
     ft.lineTo(W, H);
     ft.closePath();
     ft.fill();
-    ft.fillRect(0, bottom + 30, W, H);
-    // 底部叶尖的轮廓光
-    // 左上、右上：垂下来的叶子剪影
+    // 几块柔和的前景石头剪影
+    ft.fillStyle = P.fore;
+    for (let k = 0; k < 11; k++) {
+      const rx2 = k * 125 + r() * 70;
+      const rw = 28 + r() * 38;
+      const rh = 12 + r() * 14;
+      ft.beginPath();
+      ft.ellipse(rx2, bottom + 32, rw, rh, (r() - 0.5) * 0.2, Math.PI, Math.PI * 2);
+      ft.fill();
+    }
+    // 近层大草叶
+    ft.fillStyle = P.fore;
+    ft.beginPath();
+    ft.moveTo(0, H);
+    for (let x = 0; x <= W; x += 18 + r() * 20) {
+      const h = 16 + r() * 32;
+      ft.lineTo(x, bottom + 38 - h * 0.2);
+      ft.quadraticCurveTo(x + 5 + r() * 8, bottom + 34 - h, x + 13 + r() * 8, bottom + 28 - h * 0.5);
+    }
+    ft.lineTo(W, H);
+    ft.closePath();
+    ft.fill();
+    ft.fillRect(0, bottom + 34, W, H);
+    // 极淡的轮廓光点缀底部草尖
+    ft.strokeStyle = rgba(P.rim, 0.16);
+    ft.lineWidth = 1.1;
+    for (let x = 24; x < W - 24; x += 48 + r() * 36) {
+      const h = 14 + r() * 18;
+      ft.beginPath();
+      ft.moveTo(x, bottom + 34);
+      ft.quadraticCurveTo(x + 4, bottom + 30 - h * 0.6, x + 9, bottom + 28 - h);
+      ft.stroke();
+    }
+    // 左上、右上：柔和的垂枝剪影
     for (const [cx, dir] of [
       [0, 1],
       [W, -1],
     ]) {
-      for (let k = 0; k < 9; k++) {
-        const x = cx + dir * (k * 26 + r() * 20);
-        const len = 30 + r() * 60 - k * 3;
+      for (let k = 0; k < 8; k++) {
+        const x = cx + dir * (k * 24 + r() * 18);
+        const len = 24 + r() * 48 - k * 2.5;
         ft.fillStyle = P.fore;
         ft.beginPath();
-        ft.moveTo(x - 8, -4);
-        ft.quadraticCurveTo(x + dir * 10, len * 0.6, x + dir * 4, len);
-        ft.quadraticCurveTo(x - dir * 6, len * 0.5, x + 8, -4);
+        ft.moveTo(x - 6, -4);
+        ft.quadraticCurveTo(x + dir * 9, len * 0.6, x + dir * 3, len);
+        ft.quadraticCurveTo(x - dir * 5, len * 0.5, x + 6, -4);
         ft.fill();
       }
     }
     // 暗角
-    const vg = ft.createRadialGradient(W / 2, H * 0.55, H * 0.42, W / 2, H * 0.55, W * 0.72);
+    const vg = ft.createRadialGradient(W / 2, H * 0.55, H * 0.44, W / 2, H * 0.55, W * 0.74);
     vg.addColorStop(0, 'rgba(4,8,16,0)');
-    vg.addColorStop(1, 'rgba(4,8,16,0.55)');
+    vg.addColorStop(1, 'rgba(4,8,16,0.48)');
     ft.fillStyle = vg;
     ft.fillRect(0, 0, W, H);
 
@@ -1263,17 +1413,17 @@
     g.translate(OX, OY);
     draw(g);
     g.setTransform(res, 0, 0, res, 0, 0);
-    // 明暗：右上受光、左下背光，只染在精灵自己的像素上
+    // 1) 柔和但清晰的定向光影：右上暖受光、左下冷背光（不压死模型自身的立体明暗与配色）
     g.globalCompositeOperation = 'source-atop';
-    const lg = g.createLinearGradient(OX + s * 1.1, OY - s * 2.4, OX - s * 0.9, OY + s * 0.3);
-    lg.addColorStop(0, rgba(light, 0.38));
-    lg.addColorStop(0.4, rgba(light, 0));
-    lg.addColorStop(0.55, 'rgba(10,16,44,0)');
-    lg.addColorStop(1, 'rgba(10,16,44,0.55)');
+    const lg = g.createLinearGradient(OX + s * 1.05, OY - s * 2.2, OX - s * 0.85, OY + s * 0.25);
+    lg.addColorStop(0, rgba(light, 0.22));
+    lg.addColorStop(0.36, rgba(light, 0));
+    lg.addColorStop(0.62, 'rgba(10,16,40,0)');
+    lg.addColorStop(1, 'rgba(10,16,40,0.32)');
     g.fillStyle = lg;
     g.fillRect(0, 0, w, h);
-    // 轮廓光：剪影减去"往背光方向挪一点"的剪影，剩下受光一侧的一道亮边（在物理像素上做）
-    const r = Math.max(2, s * 0.09) * res;
+    // 2) 紧致的右上轮廓光：受光边缘一道细锐高光，不再糊成一片黄块
+    const r = Math.max(1.4, s * 0.052) * res;
     const gb = tmp.getContext('2d');
     gb.setTransform(1, 0, 0, 1, 0, 0);
     gb.globalCompositeOperation = 'source-over';
@@ -1286,14 +1436,30 @@
     gb.drawImage(c.canvas, -r, r);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = 0.5;
+    g.globalAlpha = 0.42;
     g.drawImage(tmp, 0, 0, pw, ph, 0, 0, pw, ph);
-    // 背光光晕垫在最后面
+    // 3) 细腻的深墨外描边：统一所有角色与怪物的剪影清晰度，在各种明暗地面上都轮廓分明
+    const ol = Math.max(1, Math.min(2.2, s * 0.028)) * res;
+    gb.setTransform(1, 0, 0, 1, 0, 0);
+    gb.globalCompositeOperation = 'source-over';
+    gb.clearRect(0, 0, pw, ph);
+    gb.drawImage(c.canvas, 0, 0);
+    gb.globalCompositeOperation = 'source-in';
+    gb.fillStyle = 'rgba(8,10,24,0.62)';
+    gb.fillRect(0, 0, pw, ph);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'destination-over';
+    g.globalAlpha = 0.72;
+    g.drawImage(tmp, -ol, 0);
+    g.drawImage(tmp, ol, 0);
+    g.drawImage(tmp, 0, -ol);
+    g.drawImage(tmp, 0, ol);
+    // 4) 背光光晕垫在最后面（更克制，不把主体糊白）
     if (glowAlpha > 0) {
       g.setTransform(res, 0, 0, res, 0, 0);
       g.globalCompositeOperation = 'destination-over';
-      g.globalAlpha = glowAlpha;
-      const gr = s * 1.85;
+      g.globalAlpha = glowAlpha * 0.72;
+      const gr = s * 1.55;
       g.drawImage(A.glow(light), OX - gr, OY - s * 0.8 - gr, gr * 2, gr * 2);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);

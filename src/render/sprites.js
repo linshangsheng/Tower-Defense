@@ -140,7 +140,8 @@
     ctx.save();
     ctx.translate(x, y);
     if (opts.scale) ctx.scale(opts.scale, opts.scale);
-    fn(ctx, size, t, opts);
+    const drawOpts = own === 'goblinArcher' ? Object.assign({}, opts, { noWeapon: true }) : opts;
+    fn(ctx, size, t, drawOpts);
     const ov = own !== type && S.overlays[own];
     if (ov) {
       ctx.save();
@@ -250,8 +251,19 @@
     ellipse(ctx, hx, y1, s * 0.3, s * 0.06, 'rgba(255,120,60,0.45)');
     ctx.restore();
   };
-  // 骷髅卫兵：头上扣一副骷髅面具（眼窝透紫光）
+  // 骷髅卫兵：亡灵铁盔 + 棱角骷髅面具 + 胸骨护甲
   OV.skelGuard = function (ctx, s, t, o) {
+    // 胸口骸骨肋骨条纹
+    ctx.strokeStyle = '#d8d0bc';
+    ctx.lineWidth = Math.max(0.8, s * 0.045);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const ry = -s * (1.36 - i * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.2, ry);
+      ctx.quadraticCurveTo(-s * 0.02, ry + s * 0.05, s * 0.14, ry - s * 0.02);
+      ctx.stroke();
+    }
     const hx = -s * 0.32;
     const hy = -s * 1.8;
     const g = ctx.createRadialGradient(hx + s * 0.08, hy - s * 0.1, s * 0.02, hx, hy, s * 0.32);
@@ -260,29 +272,41 @@
     g.addColorStop(1, '#9d927c');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(hx, hy - s * 0.03, s * 0.28, s * 0.25, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(hx, hy - s * 0.03, s * 0.27, s * 0.24, -0.1, 0, Math.PI * 2);
     ctx.fill();
-    // 下颌
     ctx.beginPath();
-    ctx.ellipse(hx - s * 0.04, hy + s * 0.2, s * 0.17, s * 0.09, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(hx - s * 0.04, hy + s * 0.19, s * 0.16, s * 0.085, -0.1, 0, Math.PI * 2);
     ctx.fill();
+    // 锈铁残破战盔（盖住骷髅额顶，与身体融为一体）
+    const hg = ctx.createLinearGradient(hx + s * 0.3, hy - s * 0.32, hx - s * 0.3, hy - s * 0.05);
+    hg.addColorStop(0, '#96a2b8');
+    hg.addColorStop(0.55, '#4b5266');
+    hg.addColorStop(1, '#222634');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(hx + s * 0.02, hy - s * 0.06, s * 0.29, Math.PI * 1.05, Math.PI * 2.02);
+    ctx.lineTo(hx + s * 0.26, hy - s * 0.08);
+    ctx.quadraticCurveTo(hx, hy - s * 0.16, hx - s * 0.28, hy - s * 0.08);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(18,16,28,0.8)';
+    ctx.lineWidth = Math.max(0.7, s * 0.025);
+    ctx.stroke();
     ctx.strokeStyle = 'rgba(60,50,40,0.6)';
     ctx.lineWidth = Math.max(0.6, s * 0.02);
     ctx.beginPath();
     for (let i = -2; i <= 2; i++) {
-      ctx.moveTo(hx - s * 0.04 + i * s * 0.055, hy + s * 0.14);
-      ctx.lineTo(hx - s * 0.04 + i * s * 0.055, hy + s * 0.26);
+      ctx.moveTo(hx - s * 0.04 + i * s * 0.052, hy + s * 0.14);
+      ctx.lineTo(hx - s * 0.04 + i * s * 0.052, hy + s * 0.25);
     }
     ctx.stroke();
-    // 眼窝 + 紫光
     for (const dx of [-0.13, 0.06]) {
-      ellipse(ctx, hx + s * dx, hy - s * 0.03, s * 0.075, s * 0.085, '#1a1226');
+      ellipse(ctx, hx + s * dx, hy - s * 0.02, s * 0.075, s * 0.08, '#1a1226');
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ellipse(ctx, hx + s * dx, hy - s * 0.03, s * 0.05, s * 0.05, 'rgba(190,140,255,0.9)');
+      ellipse(ctx, hx + s * dx, hy - s * 0.02, s * 0.048, s * 0.048, 'rgba(190,140,255,0.9)');
       ctx.restore();
     }
-    // 鼻洞
     ctx.fillStyle = '#2a2034';
     ctx.beginPath();
     ctx.moveTo(hx - s * 0.03, hy + s * 0.04);
@@ -291,9 +315,9 @@
     ctx.closePath();
     ctx.fill();
   };
-  // 哥布林弓手：背后一只装满羽箭的箭袋 + 帽子上一根长羽毛
+  // 哥布林弓手：背后箭袋 + 帽羽 + 手持反曲木弓与搭弦利箭
   OV.goblinArcher = function (ctx, s, t, o) {
-    const qx = s * 0.12;
+    const qx = s * 0.14;
     const qy = -s * 1.3;
     ctx.save();
     ctx.translate(qx, qy);
@@ -309,7 +333,6 @@
     ctx.lineTo(-s * 0.08, s * 0.32);
     ctx.closePath();
     ctx.fill();
-    // 露出来的箭羽
     for (const [dx, c] of [[-0.05, '#f2efe6'], [0.03, '#e05a4a'], [0.09, '#f2efe6']]) {
       ctx.fillStyle = c;
       ctx.beginPath();
@@ -319,6 +342,45 @@
       ctx.closePath();
       ctx.fill();
     }
+    ctx.restore();
+    // 身前手持反曲长弓与搭弦羽箭
+    ctx.save();
+    ctx.translate(-s * 0.72, -s * 1.08);
+    ctx.strokeStyle = '#e8dfc8';
+    ctx.lineWidth = Math.max(0.7, s * 0.02);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.1, -s * 0.56);
+    ctx.lineTo(s * 0.24, 0);
+    ctx.lineTo(s * 0.1, s * 0.56);
+    ctx.stroke();
+    ctx.strokeStyle = '#7c4a20';
+    ctx.lineWidth = Math.max(1.5, s * 0.075);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(s * 0.1, -s * 0.56);
+    ctx.quadraticCurveTo(-s * 0.24, -s * 0.28, -s * 0.18, 0);
+    ctx.quadraticCurveTo(-s * 0.24, s * 0.28, s * 0.1, s * 0.56);
+    ctx.stroke();
+    ctx.strokeStyle = '#d49a5a';
+    ctx.lineWidth = Math.max(0.7, s * 0.025);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.06, -s * 0.48);
+    ctx.quadraticCurveTo(-s * 0.19, 0, s * 0.06, s * 0.48);
+    ctx.stroke();
+    // 搭在弓弦上的箭矢
+    ctx.strokeStyle = '#d4c094';
+    ctx.lineWidth = Math.max(1, s * 0.036);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.22, 0);
+    ctx.lineTo(-s * 0.42, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#e6eef8';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.52, 0);
+    ctx.lineTo(-s * 0.36, -s * 0.07);
+    ctx.lineTo(-s * 0.36, s * 0.07);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
     // 帽羽
     const hx = -s * 0.3;

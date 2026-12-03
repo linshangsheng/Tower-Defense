@@ -876,9 +876,9 @@
     // 宽袖子（袖口金边）和握着权杖的手
     const sleeve = () => {
       ctx.beginPath();
-      ctx.moveTo(-s * 0.06, -s * 1.62);
-      ctx.quadraticCurveTo(-s * 0.45, -s * 1.52, -s * 0.62, -s * 1.2);
-      ctx.lineTo(-s * 0.5, -s * 1.0);
+      ctx.moveTo(-s * 0.08, -s * 1.66);
+      ctx.quadraticCurveTo(-s * 0.48, -s * 1.54, -s * 0.64, -s * 1.2);
+      ctx.lineTo(-s * 0.5, -s * 0.98);
       ctx.quadraticCurveTo(-s * 0.3, -s * 1.22, -s * 0.06, -s * 1.3);
       ctx.closePath();
     };
@@ -889,23 +889,55 @@
     ctx.strokeStyle = goldGrad(ctx, -s * 0.62, -s * 1.2, -s * 0.5, -s * 1.0);
     ctx.lineWidth = s * 0.045;
     ctx.beginPath();
-    ctx.moveTo(-s * 0.62, -s * 1.2);
-    ctx.lineTo(-s * 0.5, -s * 1.0);
+    ctx.moveTo(-s * 0.64, -s * 1.2);
+    ctx.lineTo(-s * 0.5, -s * 0.98);
     ctx.stroke();
     ctx.fillStyle = lit(ctx, -s * 0.65, -s * 1.1, s * 0.065, '#9a7ac8', 0.15, 0.4, 0.7);
     ctx.beginPath();
     ctx.ellipse(-s * 0.65, -s * 1.1, s * 0.065, s * 0.055, 0, 0, TAU);
     ctx.fill();
-    // 兜帽：帽尖跟着轻轻晃，侧面一道布褶
+    // 华丽的金边祭司披肩（拉宽肩线，告别细长圆锥感）+ 胸前垂带
+    const mantle = () => {
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.48, -s * 1.48);
+      ctx.quadraticCurveTo(-s * 0.54, -s * 1.72, -s * 0.24, -s * 1.78);
+      ctx.lineTo(s * 0.28, -s * 1.78);
+      ctx.quadraticCurveTo(s * 0.56, -s * 1.68, s * 0.52, -s * 1.44);
+      ctx.quadraticCurveTo(s * 0.25, -s * 1.26, 0, -s * 1.22);
+      ctx.quadraticCurveTo(-s * 0.26, -s * 1.26, -s * 0.48, -s * 1.48);
+      ctx.closePath();
+    };
+    ctx.fillStyle = linear(ctx, s * 0.5, -s * 1.78, -s * 0.5, -s * 1.22, [[0, light(base, 0.14)], [0.5, deep(base, 0.18)], [1, deep(base, 0.58)]]);
+    mantle();
+    ctx.fill();
+    ctx.strokeStyle = goldGrad(ctx, -s * 0.5, -s * 1.48, s * 0.52, -s * 1.44);
+    ctx.lineWidth = s * 0.05;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.47, -s * 1.48);
+    ctx.quadraticCurveTo(-s * 0.25, -s * 1.27, 0, -s * 1.23);
+    ctx.quadraticCurveTo(s * 0.25, -s * 1.27, s * 0.51, -s * 1.44);
+    ctx.stroke();
+    // 披肩正中金色圣徽扣
+    ctx.fillStyle = goldGrad(ctx, -s * 0.09, -s * 1.56, s * 0.09, -s * 1.38);
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 1.58);
+    ctx.lineTo(s * 0.09, -s * 1.46);
+    ctx.lineTo(0, -s * 1.34);
+    ctx.lineTo(-s * 0.09, -s * 1.46);
+    ctx.closePath();
+    ctx.fill();
+    dot(ctx, 0, -s * 1.46, s * 0.036, heal, 0.92);
+    // 兜帽：更有垂坠感的宽兜帽，帽尖随风轻晃，侧面布褶
     const peak = Math.sin(t * 3 + 1) * s * 0.03;
     const hood = () => {
       ctx.beginPath();
-      ctx.moveTo(-s * 0.38, -s * 1.6);
-      ctx.quadraticCurveTo(-s * 0.42, -s * 2.3, s * 0.1 + peak, -s * 2.38);
-      ctx.quadraticCurveTo(s * 0.4, -s * 2.1, s * 0.34, -s * 1.6);
+      ctx.moveTo(-s * 0.4, -s * 1.62);
+      ctx.quadraticCurveTo(-s * 0.45, -s * 2.34, s * 0.12 + peak, -s * 2.42);
+      ctx.quadraticCurveTo(s * 0.48, -s * 2.16, s * 0.42, -s * 1.62);
+      ctx.quadraticCurveTo(s * 0.05, -s * 1.54, -s * 0.4, -s * 1.62);
       ctx.closePath();
     };
-    ctx.fillStyle = lit(ctx, 0, -s * 1.95, s * 0.42, base, 0.1, 0.38, 0.78);
+    ctx.fillStyle = lit(ctx, 0, -s * 1.98, s * 0.45, base, 0.1, 0.38, 0.78);
     hood();
     ctx.fill();
     ctx.save();
@@ -947,108 +979,149 @@
   };
 
   // 胖法老（大 Boss）：圆滚滚的亚麻长袍、宝石项圈、条纹头巾和金面具、手里的弯钩权杖；残血时展开金字塔护盾
-  // 细节：长袍缠着几圈亚麻绷带（布纹、上亮下暗）、金腰带和蓝金条纹的前摆、侧面三个发光的小象形符号；
-  // 项圈分金 / 青金石 / 绿松石几排、外圈一排垂珠、一道金光扫过；头巾金底蓝纹、额前圣甲虫宝石；
-  // 金面具有眼线、眉毛、鼻梁高光和编辫胡子；短胖的手臂握着弯钩权杖；每个阶段宝石换一种光
+  // 法老王（悬浮黄金巫妖）：宽肩收腰的帝王倒三角剪影、悬浮金沙漩涡底座、棱角分明的蓝金法老头巾与死亡金面具
   const PHARAOH_GEM = { 1: '#ffd27a', 2: '#7affd8', 3: '#fff0b0' };
   D.pharaoh = function (ctx, s, t, o) {
     const ai = o.ai || {};
     const gem = PHARAOH_GEM[ai.phase] || PHARAOH_GEM[1];
-    shadow(ctx, 0, 2, s * 1.2);
-    const linen = '#f0d8a0';
-    const lapis = '#2f56b8';
-    const turq = '#3ac8b8';
+    shadow(ctx, 0, 2, s * 1.15);
+    const linen = '#e8cf96';
+    const lapis = '#24469c';
+    const turq = '#2eb8aa';
     const gold = '#ffd27a';
-    const bob = Math.sin(t * 2) * s * 0.03;
+    const bob = Math.sin(t * 2.2) * s * 0.045 - s * 0.08;
+    // 脚下悬浮金沙漩涡环
+    ctx.save();
+    for (let k = 0; k < 2; k++) {
+      const a0 = t * (2.4 - k * 0.7) + k * 2.2;
+      ctx.strokeStyle = rgba(k ? gem : gold, 0.42 - k * 0.12);
+      ctx.lineWidth = s * (0.045 - k * 0.012);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.ellipse(0, -s * (0.1 + k * 0.09), s * (0.76 - k * 0.14), s * (0.18 - k * 0.03), 0, a0, a0 + 2.4);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.save();
     ctx.translate(0, bob);
-    // 圆滚滚的身体（长袍）
+    // 背后飘动的皇家深蓝斗篷
+    const cf = Math.sin(t * 2.6) * s * 0.08;
+    ctx.fillStyle = linear(ctx, s * 0.4, -s * 1.7, s * 0.9, -s * 0.2, [[0, '#1c3274'], [0.6, '#121c46'], [1, 'rgba(12,16,38,0.1)']]);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.35, -s * 1.66);
+    ctx.quadraticCurveTo(s * 0.92 + cf, -s * 1.1, s * 0.78 + cf, -s * 0.2);
+    ctx.quadraticCurveTo(s * 0.36, -s * 0.32, s * 0.18, -s * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    // 倒三角修长帝王长袍（宽肩收腰，底部渐收为飘浮的亚麻灵尾）
     const robe = () => {
       ctx.beginPath();
-      ctx.moveTo(-s * 0.55, -s * 0.05);
-      ctx.bezierCurveTo(-s * 1.15, -s * 0.5, -s * 0.95, -s * 1.6, -s * 0.2, -s * 1.65);
-      ctx.bezierCurveTo(s * 0.7, -s * 1.65, s * 1.1, -s * 0.5, s * 0.55, -s * 0.05);
+      ctx.moveTo(-s * 0.34, -s * 0.18);
+      ctx.quadraticCurveTo(-s * 0.56, -s * 0.76, -s * 0.72, -s * 1.48);
+      ctx.quadraticCurveTo(-s * 0.64, -s * 1.72, -s * 0.1, -s * 1.72);
+      ctx.quadraticCurveTo(s * 0.52, -s * 1.72, s * 0.66, -s * 1.46);
+      ctx.quadraticCurveTo(s * 0.52, -s * 0.76, s * 0.34, -s * 0.18);
+      ctx.quadraticCurveTo(0, -s * 0.02, -s * 0.34, -s * 0.18);
       ctx.closePath();
     };
-    ctx.fillStyle = radial(ctx, 0, -s * 0.85, 0, s * 1.15, [[0, light(linen, 0.2)], [0.45, deep(linen, 0.2)], [1, deep(linen, 0.62)]], s * 0.35, -s * 1.25);
+    ctx.fillStyle = radial(ctx, 0, -s * 1.0, 0, s * 1.12, [[0, light(linen, 0.18)], [0.48, deep(linen, 0.22)], [1, deep(linen, 0.65)]], s * 0.3, -s * 1.42);
     robe();
     ctx.fill();
     ctx.save();
     robe();
     ctx.clip();
-    // 一圈圈缠着的亚麻绷带：顺着肚子往下弯，上缘亮、下缘暗
+    // 紧绷缠绕的亚麻绷带
     ctx.lineWidth = s * 0.022;
     for (let i = 0; i < 8; i++) {
-      const y = -s * 0.2 - i * s * 0.19;
-      ctx.strokeStyle = 'rgba(70,46,16,0.3)';
+      const y = -s * 0.26 - i * s * 0.18;
+      ctx.strokeStyle = 'rgba(66,42,14,0.34)';
       ctx.beginPath();
-      ctx.moveTo(-s * 1.1, y - s * 0.06);
-      ctx.quadraticCurveTo(0, y + s * 0.14, s * 1.1, y - s * 0.1);
+      ctx.moveTo(-s * 0.8, y - s * 0.05);
+      ctx.quadraticCurveTo(0, y + s * 0.1, s * 0.8, y - s * 0.08);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,250,230,0.32)';
+      ctx.strokeStyle = 'rgba(255,250,232,0.34)';
       ctx.beginPath();
-      ctx.moveTo(-s * 1.1, y - s * 0.09);
-      ctx.quadraticCurveTo(0, y + s * 0.11, s * 1.1, y - s * 0.13);
+      ctx.moveTo(-s * 0.8, y - s * 0.08);
+      ctx.quadraticCurveTo(0, y + s * 0.07, s * 0.8, y - s * 0.11);
       ctx.stroke();
     }
-    strokes(ctx, 0, -s * 0.8, s * 0.95, s * 0.75, 50, '#6a4a20', 0.16, 41, 0.08, s * 0.09);
-    // 金腰带：一排青金石方块，正中一枚随阶段变色的圣甲虫扣
-    const beltY = (x) => -s * 0.8 + s * 0.05 * (1 - (x / s) * (x / s));
-    ctx.strokeStyle = goldGrad(ctx, -s, -s * 0.9, s, -s * 0.65);
-    ctx.lineWidth = s * 0.11;
+    strokes(ctx, 0, -s * 0.9, s * 0.68, s * 0.72, 42, '#5a3c18', 0.18, 41, 0.08, s * 0.09);
+    // 宽金腰带与青金石方格
+    const beltY = (x) => -s * 0.88 + s * 0.04 * (1 - (x / s) * (x / s));
+    ctx.strokeStyle = goldGrad(ctx, -s * 0.75, -s * 0.96, s * 0.75, -s * 0.78);
+    ctx.lineWidth = s * 0.12;
     ctx.beginPath();
-    ctx.moveTo(-s * 1.1, beltY(-s * 1.1));
-    ctx.quadraticCurveTo(0, -s * 0.7, s * 1.1, beltY(s * 1.1));
+    ctx.moveTo(-s * 0.75, beltY(-s * 0.75));
+    ctx.quadraticCurveTo(0, -s * 0.78, s * 0.75, beltY(s * 0.75));
     ctx.stroke();
     ctx.fillStyle = lapis;
-    for (let i = -4; i <= 4; i++) {
-      const x = i * s * 0.2 + s * 0.1;
-      const y = beltY(x) - s * 0.015;
-      ctx.fillRect(x - s * 0.035, y, s * 0.07, s * 0.05);
+    for (let i = -3; i <= 3; i++) {
+      const x = i * s * 0.18 + s * 0.04;
+      ctx.fillRect(x - s * 0.034, beltY(x) - s * 0.018, s * 0.068, s * 0.048);
     }
-    // 前摆：从腰带垂到下摆，蓝金竖条纹，边上一道金边
-    const sw = Math.sin(t * 2.4) * s * 0.02;
+    // 礼仪蓝金前摆（剑形垂幅）
+    const sw = Math.sin(t * 2.4) * s * 0.025;
     const apron = () => {
       ctx.beginPath();
-      ctx.moveTo(-s * 0.42, -s * 0.72);
-      ctx.lineTo(s * 0.02, -s * 0.72);
-      ctx.lineTo(s * 0.08 + sw, -s * 0.02);
-      ctx.lineTo(-s * 0.54 + sw, -s * 0.02);
+      ctx.moveTo(-s * 0.3, -s * 0.82);
+      ctx.lineTo(s * 0.06, -s * 0.82);
+      ctx.lineTo(s * 0.12 + sw, -s * 0.12);
+      ctx.lineTo(-s * 0.12 + sw, -s * 0.02);
+      ctx.lineTo(-s * 0.36 + sw, -s * 0.12);
       ctx.closePath();
     };
-    ctx.fillStyle = goldGrad(ctx, -s * 0.54, -s * 0.72, s * 0.08, 0);
+    ctx.fillStyle = goldGrad(ctx, -s * 0.36, -s * 0.82, s * 0.12, -s * 0.04);
     apron();
     ctx.fill();
     ctx.save();
     apron();
     ctx.clip();
-    for (let i = 0; i < 5; i++) {
-      const xt = -s * 0.36 + i * s * 0.09;
-      const xb = -s * 0.47 + i * s * 0.12 + sw;
-      ctx.fillStyle = rgba(lapis, 0.85);
+    for (let i = 0; i < 4; i++) {
+      const xt = -s * 0.25 + i * s * 0.085;
+      const xb = -s * 0.3 + i * s * 0.1 + sw;
+      ctx.fillStyle = rgba(lapis, 0.88);
       ctx.beginPath();
-      ctx.moveTo(xt, -s * 0.72);
-      ctx.lineTo(xt + s * 0.04, -s * 0.72);
-      ctx.lineTo(xb + s * 0.055, 0);
-      ctx.lineTo(xb, 0);
+      ctx.moveTo(xt, -s * 0.82);
+      ctx.lineTo(xt + s * 0.04, -s * 0.82);
+      ctx.lineTo(xb + s * 0.05, -s * 0.02);
+      ctx.lineTo(xb, -s * 0.02);
       ctx.closePath();
       ctx.fill();
     }
-    ctx.fillStyle = 'rgba(8,10,30,0.35)';
-    ctx.fillRect(-s * 0.6, -s * 0.72, s * 0.7, s * 0.08);
     ctx.restore();
-    ctx.strokeStyle = rgba('#fff0b0', 0.6);
-    ctx.lineWidth = s * 0.02;
+    ctx.strokeStyle = rgba('#fff2b8', 0.7);
+    ctx.lineWidth = s * 0.022;
     apron();
     ctx.stroke();
-    // 体积感：左下压暗，右上留一片亮
-    ctx.fillStyle = radial(ctx, 0, -s * 0.85, 0, s * 1.2, [[0, 'rgba(255,250,230,0.18)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(10,12,34,0.5)']], s * 0.35, -s * 1.25);
-    ctx.fillRect(-s * 1.2, -s * 1.7, s * 2.4, s * 1.7);
+    ctx.fillStyle = radial(ctx, 0, -s * 0.95, 0, s * 1.15, [[0, 'rgba(255,250,230,0.16)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(10,12,34,0.52)']], s * 0.32, -s * 1.42);
+    ctx.fillRect(-s * 0.9, -s * 1.8, s * 1.8, s * 1.8);
     ctx.restore();
-    rim(ctx, s, robe, '#fff2c8', 0.6);
-    // 腰带扣：圣甲虫宝石
+    rim(ctx, s, robe, '#fff2c8', 0.58);
+    // 宽阔黄金垫肩（帝王威严剪影）
+    for (const side of [-1, 1]) {
+      const shP = () => {
+        ctx.beginPath();
+        ctx.moveTo(side * s * 0.24, -s * 1.72);
+        ctx.quadraticCurveTo(side * s * 0.68, -s * 1.78, side * s * 0.86, -s * 1.5);
+        ctx.quadraticCurveTo(side * s * 0.68, -s * 1.38, side * s * 0.32, -s * 1.48);
+        ctx.closePath();
+      };
+      ctx.fillStyle = goldGrad(ctx, side * s * 0.86, -s * 1.78, side * s * 0.22, -s * 1.4);
+      shP();
+      ctx.fill();
+      ctx.strokeStyle = '#3c240a';
+      ctx.lineWidth = Math.max(0.8, s * 0.02);
+      ctx.stroke();
+      ctx.strokeStyle = lapis;
+      ctx.lineWidth = s * 0.036;
+      ctx.beginPath();
+      ctx.moveTo(side * s * 0.34, -s * 1.62);
+      ctx.quadraticCurveTo(side * s * 0.62, -s * 1.65, side * s * 0.76, -s * 1.5);
+      ctx.stroke();
+    }
+    // 圣甲虫腰带扣
     const buckle = (x, y, r) => {
-      glow(ctx, x, y, r * 3.5, gem, 0.55 + Math.sin(t * 3) * 0.15);
+      glow(ctx, x, y, r * 3.4, gem, 0.55 + Math.sin(t * 3) * 0.15);
       ctx.fillStyle = goldGrad(ctx, x - r * 1.6, y - r, x + r * 1.6, y + r);
       ctx.beginPath();
       ctx.ellipse(x, y, r * 1.6, r * 1.05, 0, 0, TAU);
@@ -1058,237 +1131,204 @@
       ctx.ellipse(x, y, r, r * 0.75, 0, 0, TAU);
       ctx.fill();
     };
-    buckle(-s * 0.2, -s * 0.76, s * 0.06);
-    // 侧面三个发光的小象形符号：太阳、水波、生命环
-    const ga = 0.35 + 0.25 * Math.sin(t * 1.6);
-    const gx = s * 0.5;
+    buckle(-s * 0.12, -s * 0.84, s * 0.062);
+    // 侧面发光圣书体符文
+    const ga = 0.38 + 0.25 * Math.sin(t * 1.6);
+    const gx = s * 0.36;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = rgba(gold, ga);
-    ctx.lineWidth = s * 0.025;
+    ctx.lineWidth = s * 0.024;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(gx, -s * 1.1, s * 0.06, 0, TAU);
-    ctx.moveTo(gx + s * 0.015, -s * 1.1);
-    ctx.arc(gx, -s * 1.1, s * 0.015, 0, TAU);
-    ctx.moveTo(gx - s * 0.08, -s * 0.9);
-    for (let i = 1; i <= 4; i++) ctx.lineTo(gx - s * 0.08 + i * s * 0.04, -s * 0.9 + (i % 2 ? -s * 0.03 : 0));
-    ctx.moveTo(gx + s * 0.045, -s * 0.66);
-    ctx.ellipse(gx, -s * 0.66, s * 0.045, s * 0.055, 0, 0, TAU);
-    ctx.moveTo(gx, -s * 0.6);
-    ctx.lineTo(gx, -s * 0.42);
-    ctx.moveTo(gx - s * 0.07, -s * 0.56);
-    ctx.lineTo(gx + s * 0.07, -s * 0.56);
+    ctx.arc(gx, -s * 1.15, s * 0.055, 0, TAU);
+    ctx.moveTo(gx - s * 0.07, -s * 0.96);
+    for (let i = 1; i <= 4; i++) ctx.lineTo(gx - s * 0.07 + i * s * 0.036, -s * 0.96 + (i % 2 ? -s * 0.028 : 0));
+    ctx.moveTo(gx + s * 0.04, -s * 0.72);
+    ctx.ellipse(gx, -s * 0.72, s * 0.04, s * 0.052, 0, 0, TAU);
+    ctx.moveTo(gx, -s * 0.66);
+    ctx.lineTo(gx, -s * 0.5);
+    ctx.moveTo(gx - s * 0.06, -s * 0.62);
+    ctx.lineTo(gx + s * 0.06, -s * 0.62);
     ctx.stroke();
     ctx.restore();
-    // 宝石项圈：金 / 青金石 / 绿松石几排，外圈一排垂珠，一道金光扫过
-    const cx = -s * 0.1;
-    const cyc = -s * 1.55;
-    const a0 = 0.3;
-    const a1 = Math.PI - 0.3;
+    // 华丽多层黄金宝石胸饰项圈
+    const cx = -s * 0.06;
+    const cyc = -s * 1.66;
+    const a0 = 0.28;
+    const a1 = Math.PI - 0.28;
     ctx.lineCap = 'butt';
-    for (const [r, w, col] of [[0.44, 0.08, 'g'], [0.52, 0.08, lapis], [0.595, 0.07, turq], [0.665, 0.07, 'g']]) {
-      ctx.strokeStyle = col === 'g' ? goldGrad(ctx, cx - s * 0.7, cyc, cx + s * 0.7, cyc + s * 0.7) : col;
+    for (const [r, w, col] of [[0.38, 0.075, 'g'], [0.455, 0.075, lapis], [0.525, 0.065, turq], [0.59, 0.065, 'g']]) {
+      ctx.strokeStyle = col === 'g' ? goldGrad(ctx, cx - s * 0.62, cyc, cx + s * 0.62, cyc + s * 0.62) : col;
       ctx.lineWidth = s * w;
       ctx.beginPath();
       ctx.arc(cx, cyc, s * r, a0, a1);
       ctx.stroke();
     }
-    // 青金石那一排的金色分隔珠、外圈的垂珠
-    for (let i = 0; i <= 12; i++) {
-      const a = a0 + ((a1 - a0) * i) / 12;
-      ctx.fillStyle = '#ffe8a0';
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * s * 0.52, cyc + Math.sin(a) * s * 0.52, s * 0.016, 0, TAU);
-      ctx.fill();
-      const bx = cx + Math.cos(a) * s * 0.735;
-      const by2 = cyc + Math.sin(a) * s * 0.735;
+    for (let i = 0; i <= 10; i++) {
+      const a = a0 + ((a1 - a0) * i) / 10;
+      const bx = cx + Math.cos(a) * s * 0.655;
+      const by2 = cyc + Math.sin(a) * s * 0.655;
       ctx.fillStyle = i % 2 ? lapis : goldGrad(ctx, bx - s * 0.04, by2 - s * 0.04, bx + s * 0.04, by2 + s * 0.04);
       ctx.beginPath();
-      ctx.ellipse(bx, by2, s * 0.025, s * 0.04, a - Math.PI / 2, 0, TAU);
+      ctx.ellipse(bx, by2, s * 0.022, s * 0.038, a - Math.PI / 2, 0, TAU);
       ctx.fill();
     }
-    ctx.strokeStyle = 'rgba(255,250,220,0.45)';
-    ctx.lineWidth = s * 0.012;
-    ctx.beginPath();
-    ctx.arc(cx, cyc, s * 0.405, a0, a1);
-    ctx.stroke();
     const sweep = a0 + ((t * 0.45) % 1) * (a1 - a0 + 0.6) - 0.3;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = rgba(gold, 0.55);
-    ctx.lineWidth = s * 0.3;
+    ctx.strokeStyle = rgba(gold, 0.5);
+    ctx.lineWidth = s * 0.25;
     ctx.beginPath();
-    ctx.arc(cx, cyc, s * 0.555, Math.max(a0, sweep - 0.18), Math.min(a1, sweep + 0.18));
+    ctx.arc(cx, cyc, s * 0.49, Math.max(a0, sweep - 0.18), Math.min(a1, sweep + 0.18));
     ctx.stroke();
     ctx.restore();
-    // 握着权杖的短胖手臂：缠着绷带，手腕一圈金镯
-    const arm = () => {
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.62, -s * 1.38);
-      ctx.quadraticCurveTo(-s * 0.95, -s * 1.3, -s * 0.98, -s * 1.02);
-      ctx.lineTo(-s * 0.84, -s * 0.94);
-      ctx.quadraticCurveTo(-s * 0.78, -s * 1.12, -s * 0.55, -s * 1.12);
-      ctx.closePath();
-    };
-    // 弯钩权杖：蓝金相间的杆，杖头弯钩下一颗随阶段变色的宝石
-    const px0 = -s * 0.9;
-    const py0 = -s * 0.2;
-    const px1 = -s * 1.0;
-    const py1 = -s * 1.9;
+    // 握杖手臂 + 弯钩安卡权杖
+    const px0 = -s * 0.88;
+    const py0 = -s * 0.18;
+    const px1 = -s * 0.98;
+    const py1 = -s * 1.98;
     ctx.strokeStyle = goldGrad(ctx, px1 - s * 0.05, py1, px0 + s * 0.05, py0);
-    ctx.lineWidth = s * 0.06;
+    ctx.lineWidth = s * 0.062;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(px0, py0);
     ctx.lineTo(px1, py1);
-    ctx.arc(px1 - s * 0.11, py1, s * 0.11, 0, -Math.PI * 1.15, true);
+    ctx.arc(px1 - s * 0.12, py1, s * 0.12, 0, -Math.PI * 1.2, true);
     ctx.stroke();
     ctx.strokeStyle = lapis;
+    ctx.lineCap = 'butt';
     for (let i = 0; i < 8; i++) {
-      const u = 0.06 + i * 0.12;
+      const u = 0.08 + i * 0.115;
       const x = px0 + (px1 - px0) * u;
       const y = py0 + (py1 - py0) * u;
       ctx.beginPath();
-      ctx.moveTo(x + (px1 - px0) * 0.03, y + (py1 - py0) * 0.03);
-      ctx.lineTo(x - (px1 - px0) * 0.03, y - (py1 - py0) * 0.03);
+      ctx.moveTo(x + (px1 - px0) * 0.028, y + (py1 - py0) * 0.028);
+      ctx.lineTo(x - (px1 - px0) * 0.028, y - (py1 - py0) * 0.028);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(255,250,220,0.5)';
-    ctx.lineWidth = s * 0.015;
-    ctx.beginPath();
-    ctx.moveTo(px0 + s * 0.018, py0);
-    ctx.lineTo(px1 + s * 0.018, py1);
-    ctx.stroke();
-    ctx.fillStyle = lit(ctx, -s * 0.75, -s * 1.2, s * 0.25, linen, 0.1, 0.35, 0.65);
-    arm();
-    ctx.fill();
-    ctx.save();
-    arm();
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(70,46,16,0.35)';
-    ctx.lineWidth = s * 0.018;
-    for (let i = 0; i < 4; i++) {
+    const arm = () => {
       ctx.beginPath();
-      ctx.moveTo(-s * (0.62 + i * 0.09), -s * 1.45);
-      ctx.lineTo(-s * (0.72 + i * 0.09), -s * 0.95);
-      ctx.stroke();
-    }
-    ctx.restore();
-    rim(ctx, s, arm, '#fff2c8', 0.5);
-    ctx.strokeStyle = goldGrad(ctx, -s * 1.0, -s * 1.05, -s * 0.84, -s * 0.9);
-    ctx.lineWidth = s * 0.05;
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.97, -s * 1.04);
-    ctx.lineTo(-s * 0.85, -s * 0.97);
-    ctx.stroke();
-    ctx.fillStyle = lit(ctx, -s * 0.93, -s * 0.92, s * 0.08, linen, 0.1, 0.35, 0.65);
-    ctx.beginPath();
-    ctx.ellipse(-s * 0.94, -s * 0.92, s * 0.085, s * 0.07, 0.3, 0, TAU);
-    ctx.fill();
-    glow(ctx, px1, py1 - s * 0.1, s * 0.45, gem, 0.8, true);
-    ctx.fillStyle = radial(ctx, px1, py1 - s * 0.02, 0, s * 0.05, [[0, '#ffffff'], [0.5, gem], [1, deep(gem, 0.4)]], px1 + s * 0.015, py1 - s * 0.035);
-    ctx.beginPath();
-    ctx.ellipse(px1, py1 - s * 0.02, s * 0.045, s * 0.055, 0, 0, TAU);
-    ctx.fill();
-    // 头巾：金底，一条条青金石色的横纹（上缘一道亮）
-    const hx = -s * 0.15;
-    const hy = -s * 1.95;
-    const nemes = () => {
-      ctx.beginPath();
-      ctx.moveTo(hx - s * 0.5, hy + s * 0.45);
-      ctx.quadraticCurveTo(hx - s * 0.55, hy - s * 0.45, hx, hy - s * 0.5);
-      ctx.quadraticCurveTo(hx + s * 0.55, hy - s * 0.45, hx + s * 0.5, hy + s * 0.45);
+      ctx.moveTo(-s * 0.56, -s * 1.5);
+      ctx.quadraticCurveTo(-s * 0.94, -s * 1.38, -s * 0.98, -s * 1.05);
+      ctx.lineTo(-s * 0.84, -s * 0.98);
+      ctx.quadraticCurveTo(-s * 0.76, -s * 1.2, -s * 0.48, -s * 1.24);
       ctx.closePath();
     };
-    ctx.fillStyle = goldGrad(ctx, hx - s * 0.55, hy - s * 0.5, hx + s * 0.55, hy + s * 0.45);
+    ctx.fillStyle = lit(ctx, -s * 0.75, -s * 1.28, s * 0.26, linen, 0.1, 0.35, 0.65);
+    arm();
+    ctx.fill();
+    ctx.strokeStyle = goldGrad(ctx, -s * 1.0, -s * 1.08, -s * 0.84, -s * 0.94);
+    ctx.lineWidth = s * 0.055;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.98, -s * 1.06);
+    ctx.lineTo(-s * 0.84, -s * 1.0);
+    ctx.stroke();
+    ctx.fillStyle = lit(ctx, -s * 0.93, -s * 0.96, s * 0.08, linen, 0.1, 0.35, 0.65);
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.94, -s * 0.96, s * 0.085, s * 0.068, 0.3, 0, TAU);
+    ctx.fill();
+    glow(ctx, px1 - s * 0.05, py1 - s * 0.08, s * 0.44, gem, 0.72, true);
+    ctx.fillStyle = radial(ctx, px1 - s * 0.04, py1 - s * 0.02, 0, s * 0.055, [[0, '#ffffff'], [0.5, gem], [1, deep(gem, 0.4)]], px1 - s * 0.02, py1 - s * 0.04);
+    ctx.beginPath();
+    ctx.ellipse(px1 - s * 0.04, py1 - s * 0.02, s * 0.048, s * 0.06, 0, 0, TAU);
+    ctx.fill();
+    // 锐利棱角法老头巾（Nemes 展开侧翼 + 挺拔梯形顶冠）
+    const hx = -s * 0.1;
+    const hy = -s * 2.04;
+    const nemes = () => {
+      ctx.beginPath();
+      ctx.moveTo(hx - s * 0.58, hy + s * 0.5);
+      ctx.lineTo(hx - s * 0.68, hy + s * 0.02);
+      ctx.quadraticCurveTo(hx - s * 0.58, hy - s * 0.46, hx, hy - s * 0.5);
+      ctx.quadraticCurveTo(hx + s * 0.6, hy - s * 0.46, hx + s * 0.7, hy + s * 0.04);
+      ctx.lineTo(hx + s * 0.58, hy + s * 0.5);
+      ctx.lineTo(hx + s * 0.22, hy + s * 0.44);
+      ctx.lineTo(hx - s * 0.22, hy + s * 0.44);
+      ctx.closePath();
+    };
+    ctx.fillStyle = goldGrad(ctx, hx - s * 0.68, hy - s * 0.5, hx + s * 0.7, hy + s * 0.5);
     nemes();
     ctx.fill();
     ctx.save();
     nemes();
     ctx.clip();
     for (let i = 0; i < 6; i++) {
-      const y = hy - s * 0.36 + i * s * 0.16;
-      ctx.fillStyle = rgba(lapis, 0.72);
+      const y = hy - s * 0.36 + i * s * 0.155;
+      ctx.fillStyle = rgba(lapis, 0.8);
       ctx.beginPath();
-      ctx.moveTo(hx - s * 0.6, y + s * 0.07);
-      ctx.quadraticCurveTo(hx, y - s * 0.05, hx + s * 0.6, y + s * 0.07);
-      ctx.lineTo(hx + s * 0.6, y + s * 0.14);
-      ctx.quadraticCurveTo(hx, y + s * 0.02, hx - s * 0.6, y + s * 0.14);
+      ctx.moveTo(hx - s * 0.74, y + s * 0.06);
+      ctx.quadraticCurveTo(hx, y - s * 0.06, hx + s * 0.74, y + s * 0.06);
+      ctx.lineTo(hx + s * 0.74, y + s * 0.13);
+      ctx.quadraticCurveTo(hx, y + s * 0.01, hx - s * 0.74, y + s * 0.13);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = 'rgba(170,200,255,0.4)';
-      ctx.lineWidth = s * 0.012;
-      ctx.beginPath();
-      ctx.moveTo(hx - s * 0.6, y + s * 0.075);
-      ctx.quadraticCurveTo(hx, y - s * 0.045, hx + s * 0.6, y + s * 0.075);
-      ctx.stroke();
     }
-    ctx.fillStyle = radial(ctx, hx, hy, 0, s * 0.6, [[0, 'rgba(255,250,220,0.15)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(10,12,34,0.45)']], hx + s * 0.2, hy - s * 0.25);
-    ctx.fillRect(hx - s * 0.6, hy - s * 0.55, s * 1.2, s * 1.05);
+    ctx.fillStyle = radial(ctx, hx, hy, 0, s * 0.72, [[0, 'rgba(255,250,220,0.16)'], [0.55, 'rgba(0,0,0,0)'], [1, 'rgba(10,12,34,0.48)']], hx + s * 0.22, hy - s * 0.28);
+    ctx.fillRect(hx - s * 0.75, hy - s * 0.55, s * 1.5, s * 1.1);
     ctx.restore();
+    ctx.strokeStyle = '#2d1c08';
+    ctx.lineWidth = Math.max(0.8, s * 0.02);
+    nemes();
+    ctx.stroke();
     rim(ctx, s, nemes, '#fff4c8', 0.65);
-    // 金色的面具：眼线、眉毛、鼻梁高光、脸颊阴影，眼睛发光
+    // 雕塑感黄金死亡面具（棱角下颌、深邃幽瞳眼眶）
     const mask = () => {
       ctx.beginPath();
-      ctx.moveTo(hx - s * 0.26, hy - s * 0.15);
-      ctx.quadraticCurveTo(hx, hy - s * 0.25, hx + s * 0.22, hy - s * 0.15);
-      ctx.quadraticCurveTo(hx + s * 0.25, hy + s * 0.2, hx - s * 0.02, hy + s * 0.32);
-      ctx.quadraticCurveTo(hx - s * 0.3, hy + s * 0.2, hx - s * 0.26, hy - s * 0.15);
+      ctx.moveTo(hx - s * 0.26, hy - s * 0.16);
+      ctx.lineTo(hx, hy - s * 0.24);
+      ctx.lineTo(hx + s * 0.24, hy - s * 0.16);
+      ctx.lineTo(hx + s * 0.22, hy + s * 0.15);
+      ctx.lineTo(hx - s * 0.02, hy + s * 0.34);
+      ctx.lineTo(hx - s * 0.25, hy + s * 0.15);
+      ctx.closePath();
     };
-    ctx.fillStyle = linear(ctx, hx + s * 0.25, hy - s * 0.2, hx - s * 0.25, hy + s * 0.35, [[0, '#fff2b8'], [0.45, '#f0c860'], [1, '#8a5a14']]);
+    ctx.fillStyle = linear(ctx, hx + s * 0.24, hy - s * 0.22, hx - s * 0.24, hy + s * 0.34, [[0, '#fff4bc'], [0.45, '#ecc050'], [1, '#7a4c10']]);
     mask();
     ctx.fill();
-    ctx.save();
-    mask();
-    ctx.clip();
-    ctx.fillStyle = 'rgba(90,50,10,0.25)';
-    ctx.beginPath();
-    ctx.ellipse(hx - s * 0.24, hy + s * 0.12, s * 0.12, s * 0.2, 0.2, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,252,230,0.6)';
-    ctx.lineWidth = s * 0.018;
-    ctx.beginPath();
-    ctx.moveTo(hx - s * 0.04, hy + s * 0.0);
-    ctx.quadraticCurveTo(hx - s * 0.03, hy + s * 0.1, hx - s * 0.07, hy + s * 0.14);
+    ctx.strokeStyle = '#382008';
+    ctx.lineWidth = Math.max(0.7, s * 0.018);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(110,60,10,0.5)';
-    ctx.lineWidth = s * 0.014;
-    ctx.beginPath();
-    ctx.moveTo(hx - s * 0.12, hy + s * 0.215);
-    ctx.quadraticCurveTo(hx - s * 0.05, hy + s * 0.235, hx + s * 0.02, hy + s * 0.215);
-    ctx.stroke();
-    ctx.restore();
-    rim(ctx, s, mask, '#fffbe0', 0.6);
-    // 眉毛和眼线（青金石色）：眼线只描上眼睑，外眼角往外拉一道上翘的尾巴
-    ctx.strokeStyle = deep(lapis, 0.3);
+    // 眉眼深框与幽蓝灵眼
+    ctx.strokeStyle = deep(lapis, 0.35);
     ctx.lineCap = 'round';
-    ctx.lineWidth = s * 0.022;
-    for (const [ex, side] of [[hx - s * 0.15, -1], [hx + s * 0.05, 1]]) {
+    ctx.lineWidth = s * 0.024;
+    for (const [ex, side] of [[hx - s * 0.13, -1], [hx + s * 0.07, 1]]) {
+      ctx.fillStyle = 'rgba(10,14,28,0.75)';
       ctx.beginPath();
-      ctx.moveTo(ex - s * 0.07, hy - s * 0.07);
-      ctx.quadraticCurveTo(ex, hy - s * 0.11, ex + s * 0.07, hy - s * 0.075);
-      ctx.moveTo(ex - s * 0.065, hy - s * 0.02);
-      ctx.ellipse(ex, hy - s * 0.02, s * 0.065, s * 0.032, 0, Math.PI, TAU);
-      ctx.moveTo(ex + side * s * 0.065, hy - s * 0.02);
-      ctx.lineTo(ex + side * s * 0.11, hy - s * 0.045);
+      ctx.ellipse(ex, hy - s * 0.01, s * 0.072, s * 0.036, side * -0.1, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(ex - s * 0.07, hy - s * 0.075);
+      ctx.quadraticCurveTo(ex, hy - s * 0.105, ex + s * 0.07, hy - s * 0.075);
+      ctx.moveTo(ex + side * s * 0.068, hy - s * 0.01);
+      ctx.lineTo(ex + side * s * 0.115, hy - s * 0.04);
       ctx.stroke();
     }
-    eyes(ctx, hx - s * 0.05, hy - s * 0.02, s * 0.2, s * 0.055, '#7ae0ff', -0.05);
-    // 额前的金箍和圣甲虫宝石
-    ctx.strokeStyle = goldGrad(ctx, hx - s * 0.3, hy - s * 0.3, hx + s * 0.3, hy - s * 0.15);
-    ctx.lineWidth = s * 0.06;
+    eyes(ctx, hx - s * 0.03, hy - s * 0.01, s * 0.2, s * 0.052, '#6ce6ff', -0.04);
+    // 额前圣蛇王徽（Uraeus）与宝石
+    ctx.strokeStyle = goldGrad(ctx, hx - s * 0.28, hy - s * 0.26, hx + s * 0.28, hy - s * 0.16);
+    ctx.lineWidth = s * 0.058;
     ctx.beginPath();
-    ctx.moveTo(hx - s * 0.3, hy - s * 0.17);
-    ctx.quadraticCurveTo(hx - s * 0.02, hy - s * 0.3, hx + s * 0.27, hy - s * 0.17);
+    ctx.moveTo(hx - s * 0.28, hy - s * 0.17);
+    ctx.quadraticCurveTo(hx - s * 0.01, hy - s * 0.28, hx + s * 0.26, hy - s * 0.17);
     ctx.stroke();
-    buckle(hx - s * 0.02, hy - s * 0.27, s * 0.045);
-    // 编辫的胡子：青金石底、一道道金箍，末端微微往前翘
+    // 圣蛇昂首蛇冠
+    ctx.fillStyle = goldGrad(ctx, hx - s * 0.08, hy - s * 0.48, hx + s * 0.08, hy - s * 0.22);
+    ctx.beginPath();
+    ctx.moveTo(hx - s * 0.03, hy - s * 0.22);
+    ctx.quadraticCurveTo(hx - s * 0.1, hy - s * 0.36, hx - s * 0.02, hy - s * 0.48);
+    ctx.quadraticCurveTo(hx + s * 0.08, hy - s * 0.36, hx + s * 0.02, hy - s * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    buckle(hx - s * 0.01, hy - s * 0.28, s * 0.045);
+    // 编辫法老假须
     const beard = () => {
       ctx.beginPath();
-      ctx.moveTo(hx - s * 0.06, hy + s * 0.27);
-      ctx.lineTo(hx + s * 0.04, hy + s * 0.27);
-      ctx.lineTo(hx + s * 0.03, hy + s * 0.44);
-      ctx.quadraticCurveTo(hx - s * 0.02, hy + s * 0.5, hx - s * 0.07, hy + s * 0.45);
+      ctx.moveTo(hx - s * 0.06, hy + s * 0.29);
+      ctx.lineTo(hx + s * 0.04, hy + s * 0.29);
+      ctx.lineTo(hx + s * 0.03, hy + s * 0.48);
+      ctx.quadraticCurveTo(hx - s * 0.02, hy + s * 0.54, hx - s * 0.07, hy + s * 0.49);
       ctx.closePath();
     };
     ctx.fillStyle = linear(ctx, hx + s * 0.04, 0, hx - s * 0.06, 0, [[0, '#3a5ac0'], [1, '#14204a']]);
@@ -1297,18 +1337,17 @@
     ctx.save();
     beard();
     ctx.clip();
-    ctx.strokeStyle = goldGrad(ctx, hx - s * 0.06, hy + s * 0.27, hx + s * 0.04, hy + s * 0.5);
+    ctx.strokeStyle = goldGrad(ctx, hx - s * 0.06, hy + s * 0.29, hx + s * 0.04, hy + s * 0.54);
     ctx.lineWidth = s * 0.018;
     for (let i = 0; i < 5; i++) {
-      const y = hy + s * (0.3 + i * 0.04);
+      const y = hy + s * (0.32 + i * 0.04);
       ctx.beginPath();
       ctx.moveTo(hx - s * 0.08, y + s * 0.01);
       ctx.lineTo(hx + s * 0.06, y - s * 0.01);
       ctx.stroke();
     }
     ctx.restore();
-    // 绕着身体飘的金沙光点
-    sparkles(ctx, -s * 0.1, -s * 1.2, s * 0.9, s * 0.95, 6, t * 0.7, gold, 51, s * 0.025);
+    sparkles(ctx, -s * 0.08, -s * 1.25, s * 0.88, s * 0.95, 6, t * 0.7, gold, 51, s * 0.025);
     ctx.restore();
     // 金字塔护盾（第三阶段，设计书 19.3）：一层层砖缝，一道光从下往上扫，塔尖一点亮光
     if (ai.phase === 3 && o.shield > 0) {

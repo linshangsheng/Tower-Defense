@@ -1108,56 +1108,75 @@
     ctx.fill();
     rimEdge(ctx, sleeve, '#c8b8ff', 0.4, s * 0.04, s * 0.04, s * 0.04);
     for (let k = 0; k < 3; k++) boneStick(ctx, -s * 0.66, -s * (1.36 - k * 0.07), -s * 0.8, -s * (1.33 - k * 0.07), s * 0.04, k === 1 ? bone : deep(bone, 0.2));
-    // 骷髅头：头顶受光、颧骨下有阴影，一道小裂纹
+    // 亡灵骨甲护肩（双侧弧形骸骨肩甲 + 骨刺）
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = linear(ctx, side * s * 0.58, -s * 1.92, side * s * 0.18, -s * 1.56, [[0, light(bone, 0.2)], [0.55, bone], [1, deep(bone, 0.55)]]);
+      ctx.beginPath();
+      ctx.moveTo(side * s * 0.2, -s * 1.88);
+      ctx.quadraticCurveTo(side * s * 0.54, -s * 1.98, side * s * 0.64, -s * 1.66);
+      ctx.quadraticCurveTo(side * s * 0.42, -s * 1.54, side * s * 0.22, -s * 1.62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(20,16,32,0.65)';
+      ctx.lineWidth = Math.max(0.7, s * 0.02);
+      ctx.stroke();
+      // 肩尖骨棘
+      ctx.fillStyle = light(bone, 0.15);
+      ctx.beginPath();
+      ctx.moveTo(side * s * 0.44, -s * 1.88);
+      ctx.lineTo(side * s * 0.62, -s * 2.12);
+      ctx.lineTo(side * s * 0.58, -s * 1.76);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // 锐利棱角巫妖骷髅头（高颧骨 + 怒眉骨 + 幽冷魂火眼眶）
     const skull = () => {
       ctx.beginPath();
-      ctx.ellipse(-s * 0.05, -s * 2.1, s * 0.32, s * 0.3, 0, 0, TAU);
+      ctx.moveTo(-s * 0.34, -s * 2.18);
+      ctx.quadraticCurveTo(-s * 0.3, -s * 2.46, -s * 0.04, -s * 2.44);
+      ctx.quadraticCurveTo(s * 0.24, -s * 2.42, s * 0.26, -s * 2.14);
+      ctx.lineTo(s * 0.14, -s * 1.96);
+      ctx.lineTo(s * 0.08, -s * 1.79);
+      ctx.lineTo(-s * 0.22, -s * 1.79);
+      ctx.lineTo(-s * 0.26, -s * 1.98);
+      ctx.closePath();
     };
     skull();
-    ctx.fillStyle = radial(ctx, -s * 0.05, -s * 2.1, s * 0.02, s * 0.42, [[0, light(bone, 0.3)], [0.55, bone], [1, deep(bone, 0.45)]], s * 0.08, -s * 2.25);
+    ctx.fillStyle = radial(ctx, -s * 0.05, -s * 2.12, s * 0.02, s * 0.42, [[0, light(bone, 0.3)], [0.55, bone], [1, deep(bone, 0.5)]], s * 0.08, -s * 2.28);
     ctx.fill();
-    // 下巴和一排牙
-    ctx.fillStyle = bodyGrad(ctx, -s * 0.3, -s * 2.0, s * 0.12, -s * 1.78, bone, 0.08, 0.5);
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.27, -s * 1.97);
-    ctx.lineTo(s * 0.1, -s * 1.97);
-    ctx.quadraticCurveTo(s * 0.1, -s * 1.8, -s * 0.06, -s * 1.79);
-    ctx.quadraticCurveTo(-s * 0.26, -s * 1.8, -s * 0.27, -s * 1.97);
-    ctx.fill();
-    ctx.strokeStyle = deep(bone, 0.6);
-    ctx.lineWidth = s * 0.015;
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.24, -s * 1.9);
-    ctx.lineTo(s * 0.07, -s * 1.9);
-    for (let k = 0; k < 5; k++) {
-      const x = -s * 0.2 + k * s * 0.06;
-      ctx.moveTo(x, -s * 1.95);
-      ctx.lineTo(x, -s * 1.85);
-    }
-    ctx.moveTo(s * 0.12, -s * 2.36);
-    ctx.lineTo(s * 0.07, -s * 2.28);
-    ctx.lineTo(s * 0.13, -s * 2.22);
+    ctx.strokeStyle = 'rgba(22,16,34,0.65)';
+    ctx.lineWidth = Math.max(0.7, s * 0.018);
     ctx.stroke();
-    ctx.fillStyle = deepA(bone, 0.7, 0.4);
+    // 牙列与额骨裂纹
+    ctx.strokeStyle = deep(bone, 0.68);
+    ctx.lineWidth = s * 0.016;
     ctx.beginPath();
-    ctx.ellipse(-s * 0.07, -s * 2.02, s * 0.26, s * 0.06, 0, 0, Math.PI);
-    ctx.fill();
-    // 鼻孔（倒过来的小桃心）和眼窝
+    ctx.moveTo(-s * 0.21, -s * 1.89);
+    ctx.lineTo(s * 0.07, -s * 1.89);
+    for (let k = 0; k < 5; k++) {
+      const x = -s * 0.19 + k * s * 0.06;
+      ctx.moveTo(x, -s * 1.95);
+      ctx.lineTo(x, -s * 1.83);
+    }
+    ctx.moveTo(s * 0.12, -s * 2.38);
+    ctx.lineTo(s * 0.06, -s * 2.28);
+    ctx.lineTo(s * 0.12, -s * 2.21);
+    ctx.stroke();
+    // 鼻腔与斜怒深邃眼窝
     ctx.fillStyle = '#08080e';
     ctx.beginPath();
     ctx.moveTo(-s * 0.07, -s * 1.96);
-    ctx.lineTo(-s * 0.11, -s * 2.03);
-    ctx.lineTo(-s * 0.03, -s * 2.03);
+    ctx.lineTo(-s * 0.11, -s * 2.04);
+    ctx.lineTo(-s * 0.03, -s * 2.04);
     ctx.closePath();
     ctx.fill();
-    for (const dx of [-0.2, 0.06]) {
+    for (const [dx, rot] of [[-0.19, 0.22], [0.05, -0.22]]) {
       ctx.beginPath();
-      ctx.ellipse(s * dx, -s * 2.12, s * 0.09, s * 0.1, 0, 0, TAU);
+      ctx.ellipse(s * dx, -s * 2.13, s * 0.095, s * 0.082, rot, 0, TAU);
       ctx.fill();
     }
-    eyes(ctx, -s * 0.07, -s * 2.12, s * 0.26, s * 0.045, soul, 0);
-    // 眼窝里往上飘的小鬼火
-    for (const dx of [-0.2, 0.06]) {
+    eyes(ctx, -s * 0.07, -s * 2.13, s * 0.24, s * 0.048, soul, -0.05);
+    for (const dx of [-0.19, 0.05]) {
       const p = (t * 1.6 + dx * 3) % 1;
       dot(ctx, s * dx + Math.sin(p * 6) * s * 0.02, -s * (2.17 + p * 0.18), s * 0.025 * (1 - p) + 0.4, soul, (1 - p) * 0.8);
     }

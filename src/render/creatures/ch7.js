@@ -1102,41 +1102,41 @@
     }
   };
 
-  // 波波：章鱼大王。大脑袋光滑有光泽、身上柔和的斑纹和发光的斑点；六条触腕尖端往外卷、露出吸盘；
-  // 头顶一顶金冠（三颗珍珠、宝石发光）；大漩涡时眼睛变红、眉毛竖起来，脚下卷起水流
+  // 深海章鱼王（深渊海皇）：雕塑感冠脊外套膜、深邃眉骨与水平裂瞳、沉金珊瑚王冠、六条带吸盘的盘卷触腕
   D.octoKing = function (ctx, s, t, o) {
     const ai = o.ai || {};
     const angry = ai.phase >= 3;
     const sd = o.seed || 0;
-    shadow(ctx, 0, 2, s * 1.4);
-    const base = '#b04a8a';
-    // 大漩涡：脚下几道转动的水流
+    shadow(ctx, 0, 2, s * 1.45);
+    const base = angry ? '#9a2c6c' : '#8c3b7a';
+    const finC = '#5c225a';
+    // 大漩涡：脚下转动的水流
     if (angry) {
       ctx.lineCap = 'round';
       for (let k = 0; k < 3; k++) {
         const a0 = t * 3 + k * 2.1;
-        ctx.strokeStyle = rgba('#a8f0ff', 0.45 - k * 0.1);
+        ctx.strokeStyle = rgba('#8ae8ff', 0.48 - k * 0.1);
         ctx.lineWidth = s * (0.05 - k * 0.01);
         ctx.beginPath();
-        ctx.ellipse(0, -s * 0.22, s * (1.15 + k * 0.12), s * (0.28 + k * 0.04), 0, a0, a0 + 1.6);
+        ctx.ellipse(0, -s * 0.2, s * (1.18 + k * 0.13), s * (0.28 + k * 0.04), 0, a0, a0 + 1.6);
         ctx.stroke();
       }
     }
-    // 触腕：后面三条暗、前面三条亮；尖端往外卷起来，内侧露出浅色吸盘
+    // 触腕：后三暗、前三亮，末端翻卷并带层次吸盘
     const arm = (i) => {
       const back = i % 2 === 1;
       const dir = (i - 2.5) / 2.5;
-      const x0 = s * (-1.2 + i * 0.48) * 0.92;
-      const w = Math.sin(t * 3 + i) * s * 0.26;
-      const p2 = [x0 + w + dir * s * 0.16, -s * 0.1];
-      const p3 = [x0 + w * 1.4 + dir * s * 0.32, -s * 0.05];
-      const curl = p3[0] > p2[0] ? -0.8 : 0.8;
-      const pts = curvePts([x0 * 0.6, -s * 0.95], [x0 * 0.95 + w * 0.5, -s * 0.5], p2, p3, 12, curl, 6, s * 0.1);
-      const tb = tube(ctx, pts, s * 0.4, s * 0.03, 1.5);
+      const x0 = s * (-1.22 + i * 0.49) * 0.92;
+      const w = Math.sin(t * 3 + i) * s * 0.25;
+      const p2 = [x0 + w + dir * s * 0.18, -s * 0.1];
+      const p3 = [x0 + w * 1.38 + dir * s * 0.34, -s * 0.05];
+      const curl = p3[0] > p2[0] ? -0.82 : 0.82;
+      const pts = curvePts([x0 * 0.56, -s * 0.94], [x0 * 0.94 + w * 0.5, -s * 0.48], p2, p3, 12, curl, 6, s * 0.1);
+      const tb = tube(ctx, pts, s * 0.4, s * 0.032, 1.5);
       tb.path();
-      ctx.fillStyle = linear(ctx, x0 + s * 0.15, -s * 0.6, x0 - s * 0.15, 0, [[0, deep(base, back ? 0.45 : 0.1)], [1, deep(base, back ? 0.78 : 0.58)]]);
+      ctx.fillStyle = linear(ctx, x0 + s * 0.16, -s * 0.6, x0 - s * 0.16, 0, [[0, deep(base, back ? 0.5 : 0.12)], [1, deep(base, back ? 0.82 : 0.6)]]);
       ctx.fill();
-      if (!back) rimEdge(ctx, tb.path, '#ffc8ea', 0.55, s * 0.05, s * 0.03, s * 0.03);
+      if (!back) rimEdge(ctx, tb.path, '#f8b8e4', 0.55, s * 0.048, s * 0.028, s * 0.028);
       const side = curl < 0 ? -1 : 1;
       const list = [];
       for (let j = 7; j < pts.length - 2; j++) {
@@ -1146,119 +1146,165 @@
       if (!back) suckers(ctx, list);
     };
     for (const i of [1, 3, 5, 0, 2, 4]) arm(i);
-    // 大脑袋
+    // 外套膜两侧深海鳍翼（赋予霸气海皇剪影）
+    for (const side of [-1, 1]) {
+      const fW = Math.sin(t * 2.6 + side) * s * 0.06;
+      ctx.fillStyle = linear(ctx, side * s * 0.7, -s * 1.9, side * s * 1.35, -s * 1.3, [[0, deep(base, 0.25)], [1, deep(finC, 0.72)]]);
+      ctx.beginPath();
+      ctx.moveTo(side * s * 0.72, -s * 1.88);
+      ctx.quadraticCurveTo(side * s * 1.28, -s * 1.98 + fW, side * s * 1.18, -s * 1.56 + fW);
+      ctx.quadraticCurveTo(side * s * 1.05, -s * 1.42, side * s * 0.84, -s * 1.38);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // 雕塑感海皇外套膜：顶部隆起冠脊、下收领颈，取代光滑圆球
     const head = () => {
       ctx.beginPath();
-      ctx.ellipse(0, -s * 1.3, s * 1.0, s * 0.95, 0, 0, TAU);
+      ctx.moveTo(-s * 0.72, -s * 0.86);
+      ctx.bezierCurveTo(-s * 1.04, -s * 1.2, -s * 1.08, -s * 1.88, -s * 0.56, -s * 2.18);
+      ctx.quadraticCurveTo(0, -s * 2.42, s * 0.62, -s * 2.15);
+      ctx.bezierCurveTo(s * 1.12, -s * 1.82, s * 1.06, -s * 1.16, s * 0.72, -s * 0.86);
+      ctx.quadraticCurveTo(0, -s * 0.68, -s * 0.72, -s * 0.86);
+      ctx.closePath();
     };
     head();
-    ctx.fillStyle = radial(ctx, 0, -s * 1.3, 0, s * 1.0, [[0, light(base, 0.3)], [0.4, deep(base, 0.08)], [0.8, deep(base, 0.45)], [1, deep(base, 0.62)]], s * 0.35, -s * 1.75);
+    ctx.fillStyle = radial(ctx, 0, -s * 1.48, 0, s * 1.18, [[0, light(base, 0.28)], [0.42, deep(base, 0.08)], [0.8, deep(base, 0.48)], [1, deep(base, 0.7)]], s * 0.34, -s * 1.92);
     ctx.fill();
     ctx.save();
     head();
     ctx.clip();
-    // 柔和的斑纹
-    speckle(ctx, s * 0.05, -s * 1.45, s * 0.85, s * 0.65, 9, '#f0a0d0', 0.14, 7, s * 0.06, s * 0.13);
-    // 光泽：右上一道弧形高光
-    ctx.strokeStyle = 'rgba(255,235,248,0.35)';
-    ctx.lineWidth = s * 0.06;
+    // 外套膜纵向肌肉脊纹与深海纹理
+    speckle(ctx, s * 0.05, -s * 1.6, s * 0.88, s * 0.68, 12, '#e890cc', 0.16, 7, s * 0.05, s * 0.11);
+    ctx.strokeStyle = 'rgba(26,8,38,0.28)';
+    ctx.lineWidth = s * 0.035;
+    ctx.beginPath();
+    for (const rx of [-0.55, -0.18, 0.22, 0.58]) {
+      ctx.moveTo(s * rx, -s * 2.3);
+      ctx.quadraticCurveTo(s * (rx * 1.12), -s * 1.65, s * (rx * 0.88), -s * 1.05);
+    }
+    ctx.stroke();
+    // 顶部湿润角质高光
+    ctx.strokeStyle = 'rgba(255,228,248,0.34)';
+    ctx.lineWidth = s * 0.055;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(s * 0.05, -s * 1.35, s * 0.78, -1.3, -0.6);
+    ctx.arc(s * 0.08, -s * 1.48, s * 0.78, -1.35, -0.62);
     ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = 'rgba(255,240,250,0.7)';
+    // 领口深渊阴影
+    ctx.fillStyle = 'rgba(14,6,26,0.48)';
     ctx.beginPath();
-    ctx.ellipse(s * 0.55, -s * 1.85, s * 0.07, s * 0.04, -0.6, 0, TAU);
+    ctx.ellipse(0, -s * 0.82, s * 0.74, s * 0.2, 0, 0, TAU);
     ctx.fill();
-    rimEdge(ctx, head, '#ffd8f0', 0.7, s * 0.08, s * 0.05, s * 0.05);
-    // 发光的斑点：一圈浅色的环，一个接一个亮
-    [[0.45, -1.75, 0.045], [0.62, -1.35, 0.035], [-0.55, -1.75, 0.033], [0.15, -2.0, 0.03], [0.72, -1.0, 0.03], [-0.75, -1.35, 0.028]].forEach(([px, py, r], i) => {
-      ctx.strokeStyle = rgba('#ffc8e8', 0.4);
-      ctx.lineWidth = Math.max(0.7, s * 0.012);
+    ctx.restore();
+    rimEdge(ctx, head, '#f8c4e8', 0.62, s * 0.07, s * 0.045, s * 0.045);
+    // 发光深海生物荧光斑点（青蓝与紫红交替呼吸）
+    [[0.48, -1.86, 0.045], [0.66, -1.46, 0.035], [-0.58, -1.84, 0.036], [0.16, -2.14, 0.032], [0.72, -1.1, 0.03], [-0.74, -1.42, 0.03]].forEach(([px, py, r], i) => {
+      const col = i % 2 ? '#7af2e8' : '#ffa0dc';
+      ctx.strokeStyle = rgba(col, 0.42);
+      ctx.lineWidth = Math.max(0.7, s * 0.014);
       ctx.beginPath();
-      ctx.arc(s * px, s * py, s * r * 1.9, 0, TAU);
+      ctx.arc(s * px, s * py, s * r * 1.85, 0, TAU);
       ctx.stroke();
-      dot(ctx, s * px, s * py, s * r, '#ffb0e0', 0.55 + 0.35 * Math.max(0, Math.sin(t * 2.5 - i * 1.1)));
+      dot(ctx, s * px, s * py, s * r, col, 0.55 + 0.35 * Math.max(0, Math.sin(t * 2.5 - i * 1.1)));
     });
-    // 脸：腮红、笑嘴（生气时变成小圆嘴、眉毛竖起来）
+    // 深海领主面容：雕塑感突起的双眉骨 + 幽暗眼窝 + 凶悍水平裂瞳 + 暗甲喙口
     const op = blink(t, sd);
-    if (angry) {
-      ctx.strokeStyle = deep(base, 0.82);
-      ctx.lineWidth = s * 0.055;
+    // 重眉骨与眼眶
+    for (const [ex, side] of [[-0.46, -1], [0.12, 1]]) {
+      ctx.fillStyle = deep(base, 0.72);
+      ctx.beginPath();
+      ctx.ellipse(s * ex, -s * 1.24, s * 0.24, s * 0.15, side * -0.22, 0, TAU);
+      ctx.fill();
+      // 眉脊高光
+      ctx.strokeStyle = light(base, 0.22);
+      ctx.lineWidth = s * 0.045;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-s * 0.72, -s * 1.47);
-      ctx.lineTo(-s * 0.36, -s * 1.36);
-      ctx.moveTo(-s * 0.04, -s * 1.36);
-      ctx.lineTo(s * 0.32, -s * 1.47);
+      ctx.moveTo(s * (ex + side * 0.22), -s * 1.42);
+      ctx.quadraticCurveTo(s * ex, -s * 1.38, s * (ex - side * 0.16), -s * 1.28);
       ctx.stroke();
-      ctx.strokeStyle = rgba('#ffd0e8', 0.75);
-      ctx.lineWidth = Math.max(1, s * 0.03);
+      // 发光海皇眼（带章鱼特有的横向黑瞳孔）
+      const eyeC = angry ? '#ff4e5a' : '#ffcf58';
+      glow(ctx, s * ex, -s * 1.22, s * 0.26, eyeC, angry ? 0.65 : 0.45, true);
+      ctx.fillStyle = eyeC;
       ctx.beginPath();
-      ctx.ellipse(-s * 0.2, -s * 0.94, s * 0.06, s * 0.05, 0, 0, TAU);
-      ctx.stroke();
-    } else {
-      for (const ex of [-0.55, 0.15]) glow(ctx, s * ex, -s * 1.02, s * 0.24, '#ff9ad0', 0.35);
-      ctx.strokeStyle = rgba('#ffd0e8', 0.75);
-      ctx.lineWidth = Math.max(1, s * 0.03);
-      ctx.lineCap = 'round';
+      ctx.ellipse(s * ex, -s * 1.22, s * 0.15, s * 0.088 * (angry ? 1 : Math.max(0.2, op)), side * -0.18, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#140618';
+      ctx.fillRect(s * (ex - 0.095), -s * 1.238, s * 0.19, s * 0.036);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.beginPath();
-      ctx.arc(-s * 0.2, -s * 1.05, s * 0.12, 0.45, Math.PI - 0.45);
-      ctx.stroke();
+      ctx.arc(s * (ex + 0.05), -s * 1.255, s * 0.024, 0, TAU);
+      ctx.fill();
     }
-    eyes(ctx, -s * 0.2, -s * 1.2, s * 0.6, s * 0.12, angry ? '#ff6a6a' : '#ffe0f0', angry ? 0.25 : 0, angry ? 1 : op);
-    // 头侧冒出的气泡
+    // 领口深渊暗影与锐利深海喙甲（向下拱起，避免误读成笑嘴）
+    ctx.fillStyle = '#180620';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.28, -s * 0.96);
+    ctx.quadraticCurveTo(-s * 0.16, -s * 1.03, -s * 0.04, -s * 0.96);
+    ctx.lineTo(-s * 0.16, -s * 0.82);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = linear(ctx, -s * 0.1, -s * 0.98, -s * 0.2, -s * 0.84, [[0, '#5a2d68'], [1, '#220b2c']]);
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.24, -s * 0.95);
+    ctx.lineTo(-s * 0.16, -s * 0.85);
+    ctx.lineTo(-s * 0.08, -s * 0.95);
+    ctx.closePath();
+    ctx.fill();
+    // 颈侧沉金护环（随触腕根部自然贴合）
+    ctx.strokeStyle = linear(ctx, s * 0.5, -s * 0.82, -s * 0.5, -s * 0.78, [[0, '#ffe290'], [0.5, '#b87a24'], [1, '#5c360c']]);
+    ctx.lineWidth = s * 0.042;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.58, -s * 0.82);
+    ctx.quadraticCurveTo(-s * 0.16, -s * 0.88, s * 0.34, -s * 0.82);
+    ctx.stroke();
+    // 头侧气泡
     for (let i = 0; i < 3; i++) {
       const p = (t * 0.5 + i / 3 + sd * 0.11) % 1;
-      bubble(ctx, s * (1.04 + Math.sin(p * 7 + i) * 0.04), -s * (1.0 + p * 1.2), s * (0.04 + p * 0.05), 1 - p);
+      bubble(ctx, s * (1.06 + Math.sin(p * 7 + i) * 0.04), -s * (1.05 + p * 1.2), s * (0.04 + p * 0.05), 1 - p);
     }
-    // 金冠：轻轻晃，金属的明暗、亮边，三颗珍珠、宝石发光
+    // 沉金珊瑚王冠：宽阔高耸三叉海王冠 + 发光海珠宝石
     ctx.save();
-    ctx.translate(0, -s * 2.15);
-    ctx.rotate(Math.sin(t * 2 + sd) * 0.04);
-    glow(ctx, 0, -s * 0.15, s * 0.6, '#ffd27a', 0.55);
+    ctx.translate(0, -s * 2.28);
+    ctx.rotate(Math.sin(t * 2 + sd) * 0.035);
+    glow(ctx, 0, -s * 0.18, s * 0.65, '#ffd27a', 0.48);
     const crown = () => {
       ctx.beginPath();
-      ctx.moveTo(-s * 0.35, s * 0.03);
-      ctx.lineTo(-s * 0.35, -s * 0.3);
-      ctx.lineTo(-s * 0.18, -s * 0.13);
-      ctx.lineTo(0, -s * 0.35);
-      ctx.lineTo(s * 0.18, -s * 0.13);
-      ctx.lineTo(s * 0.35, -s * 0.3);
-      ctx.lineTo(s * 0.35, s * 0.03);
+      ctx.moveTo(-s * 0.44, s * 0.05);
+      ctx.lineTo(-s * 0.48, -s * 0.36);
+      ctx.lineTo(-s * 0.24, -s * 0.16);
+      ctx.lineTo(0, -s * 0.46);
+      ctx.lineTo(s * 0.24, -s * 0.16);
+      ctx.lineTo(s * 0.48, -s * 0.36);
+      ctx.lineTo(s * 0.44, s * 0.05);
       ctx.closePath();
     };
     crown();
-    ctx.fillStyle = linear(ctx, s * 0.35, -s * 0.35, -s * 0.35, s * 0.03, [[0, '#fff2b0'], [0.35, '#ffd96a'], [0.7, '#d89a30'], [1, '#a86a20']]);
+    ctx.fillStyle = linear(ctx, s * 0.45, -s * 0.44, -s * 0.45, s * 0.05, [[0, '#fff4ba'], [0.35, '#f2c24a'], [0.7, '#b47420'], [1, '#6c3e0e']]);
     ctx.fill();
-    // 冠沿：一条更亮的金边
-    ctx.fillStyle = linear(ctx, 0, -s * 0.07, 0, s * 0.03, [[0, '#fff0b8'], [1, '#c88a2a']]);
-    ctx.fillRect(-s * 0.35, -s * 0.07, s * 0.7, s * 0.1);
-    ctx.strokeStyle = 'rgba(110,60,10,0.5)';
-    ctx.lineWidth = Math.max(0.7, s * 0.015);
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.35, -s * 0.07);
-    ctx.lineTo(s * 0.35, -s * 0.07);
+    ctx.strokeStyle = '#24140a';
+    ctx.lineWidth = Math.max(0.8, s * 0.02);
     ctx.stroke();
-    rimEdge(ctx, crown, '#fffbe0', 0.85, s * 0.05, s * 0.03, s * 0.03);
-    // 宝石：中间粉色、两边青色
-    for (const [x, r, c] of [[0, 0.05, '#ff7ab8'], [-0.22, 0.035, '#7ae8e0'], [0.22, 0.035, '#7ae8e0']]) {
-      glow(ctx, s * x, -s * 0.02, s * r * 3.5, c, 0.5 + Math.sin(t * 3 + x * 9) * 0.2);
-      ctx.fillStyle = radial(ctx, s * x, -s * 0.02, 0, s * r, [[0, light(c, 0.7)], [0.6, c], [1, deep(c, 0.4)]], s * (x + r * 0.3), -s * (0.02 + r * 0.35));
+    ctx.fillStyle = linear(ctx, 0, -s * 0.08, 0, s * 0.05, [[0, '#fff2ba'], [1, '#a86c1c']]);
+    ctx.fillRect(-s * 0.44, -s * 0.08, s * 0.88, s * 0.12);
+    rimEdge(ctx, crown, '#fffbe0', 0.78, s * 0.045, s * 0.026, s * 0.026);
+    for (const [x, r, c] of [[0, 0.058, '#5ef0e8'], [-0.26, 0.04, '#ff68a8'], [0.26, 0.04, '#ff68a8']]) {
+      glow(ctx, s * x, -s * 0.02, s * r * 3.2, c, 0.5 + Math.sin(t * 3 + x * 9) * 0.2);
+      ctx.fillStyle = radial(ctx, s * x, -s * 0.02, 0, s * r, [[0, light(c, 0.7)], [0.6, c], [1, deep(c, 0.45)]], s * (x + r * 0.3), -s * (0.02 + r * 0.35));
       ctx.beginPath();
-      ctx.ellipse(s * x, -s * 0.02, s * r, s * r * 1.2, 0, 0, TAU);
+      ctx.ellipse(s * x, -s * 0.02, s * r, s * r * 1.25, 0, 0, TAU);
       ctx.fill();
     }
-    // 尖上的三颗珍珠
-    for (const [x, y] of [[-0.35, -0.32], [0, -0.38], [0.35, -0.32]]) {
-      const r = s * 0.04;
-      ctx.fillStyle = radial(ctx, s * x, s * y, 0, r, [[0, '#ffffff'], [0.6, '#fff0f8'], [1, '#d8b8e0']], s * x + r * 0.3, s * y - r * 0.35);
+    for (const [x, y] of [[-0.48, -0.38], [0, -0.49], [0.48, -0.38]]) {
+      const r = s * 0.045;
+      ctx.fillStyle = radial(ctx, s * x, s * y, 0, r, [[0, '#ffffff'], [0.6, '#d8fffc'], [1, '#68b8c8']], s * x + r * 0.3, s * y - r * 0.35);
       ctx.beginPath();
       ctx.arc(s * x, s * y, r, 0, TAU);
       ctx.fill();
     }
-    sparkles(ctx, 0, -s * 0.2, s * 0.5, s * 0.25, 3, t, '#fff6c8', 13, Math.max(1, s * 0.025));
+    sparkles(ctx, 0, -s * 0.24, s * 0.56, s * 0.26, 3, t, '#fff6c8', 13, Math.max(1, s * 0.025));
     ctx.restore();
   };
 })((globalThis.TD = globalThis.TD || {}));

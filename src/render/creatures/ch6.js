@@ -1052,143 +1052,211 @@
     sparkles(ctx, 0, -s * 1.0, s * 1.05, s * 0.7, warn ? 7 : 4, t * (warn ? 3 : 1.5), '#e8f6ff', 61, 1.3);
   };
 
-  // 雷雷：一大团翻滚的雷云，歪戴一顶小金冠；云里窜着电光，下面下着小雨；生气时更暗、闪电更多
+  // 雷雷（风暴君王）：翻滚的深蓝雷云巨躯、云中嵌着暗金雷霆战面与悬浮雷冠，下方落雨并劈出电弧
   D.thunderKing = function (ctx, s, t, o) {
     const ai = o.ai || {};
     const angry = ai.phase >= 2;
     const warn = ai.mode === 'warn';
-    const bolt = '#fff3a0';
+    const bolt = warn ? '#fff8c0' : '#ffe878';
+    const arcBlue = '#7ad4ff';
     const fr = Math.floor(t * 8);
     ctx.save();
-    ctx.globalAlpha = 0.5;
-    shadow(ctx, 0, 6, s * 1.4);
+    ctx.globalAlpha = 0.52;
+    shadow(ctx, 0, 6, s * 1.45);
     ctx.restore();
-    ctx.translate(0, -s * 1.3 + Math.sin(t * 2) * 4);
-    // 小雨：从云底斜斜落下（生气时更密）
+    ctx.translate(0, -s * 1.32 + Math.sin(t * 2.1) * 4);
+    // 暴风雨帘：从云底斜斜落下
     const rr = seeded(71);
-    const nr = angry ? 16 : 9;
+    const nr = angry ? 18 : 10;
     ctx.save();
-    ctx.lineWidth = s * 0.025;
+    ctx.lineWidth = s * 0.024;
     ctx.lineCap = 'round';
     for (let i = 0; i < nr; i++) {
-      const x = -s * 0.95 + ((i + rr() * 0.6) / nr) * s * 1.9;
-      const f = (t * 1.4 + rr()) % 1;
-      const y = s * 0.45 + f * s * 0.8;
-      ctx.strokeStyle = rgba('#c8dcff', 0.55 * (1 - f));
+      const x = -s * 1.0 + ((i + rr() * 0.6) / nr) * s * 2.0;
+      const f = (t * 1.5 + rr()) % 1;
+      const y = s * 0.42 + f * s * 0.85;
+      ctx.strokeStyle = rgba('#b8d4ff', 0.55 * (1 - f));
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x - s * 0.04, y + s * 0.13);
+      ctx.lineTo(x - s * 0.05, y + s * 0.14);
       ctx.stroke();
     }
     ctx.restore();
-    // 云团下面的闪电：外面一层光晕、中间亮、芯是白的，还带小分叉
+    // 云底劈下的闪电：青白外晕 + 亮金主干 + 白芯
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    const n = warn ? 5 : 2;
+    const n = warn ? 5 : 3;
     for (let i = 0; i < n; i++) {
-      const bx = -s + ((i * 0.53 + fr * 0.37) % 1) * s * 2;
-      const pts = [[bx, s * 0.4], [bx - s * 0.16, s * 0.8], [bx + s * 0.08, s * 0.85], [bx - s * 0.12, s * 1.25]];
-      for (const [w, c] of [[s * 0.14, rgba(bolt, 0.2)], [s * 0.06, rgba(bolt, 0.6)], [s * 0.025, 'rgba(255,255,240,0.95)']]) {
+      const bx = -s * 0.95 + ((i * 0.47 + fr * 0.37) % 1) * s * 1.9;
+      const pts = [[bx, s * 0.36], [bx - s * 0.16, s * 0.78], [bx + s * 0.09, s * 0.86], [bx - s * 0.12, s * 1.24]];
+      for (const [w, c] of [[s * 0.13, rgba(arcBlue, 0.25)], [s * 0.055, rgba(bolt, 0.68)], [s * 0.022, 'rgba(255,255,245,0.95)']]) {
         ctx.strokeStyle = c;
         ctx.lineWidth = w;
         ctx.beginPath();
         pts.forEach(([px, py], j) => (j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
         ctx.stroke();
       }
-      veins(ctx, bx - s * 0.16, s * 0.8, s * 0.18, 2.3, 1, bolt, 0.7, fr * 7 + i, s * 0.03);
-      glow(ctx, bx, s * 0.45, s * 0.3, bolt, 0.5);
+      veins(ctx, bx - s * 0.16, s * 0.78, s * 0.18, 2.3, 1, bolt, 0.72, fr * 7 + i, s * 0.028);
+      glow(ctx, bx, s * 0.42, s * 0.28, bolt, 0.45);
     }
     ctx.restore();
-    // 云团：后面一层更暗的小云 + 前面五大团；每团上亮下暗，边上一道银边
-    const back = [[-0.95, 0.15, 0.36], [-0.5, -0.55, 0.42], [0.22, -0.72, 0.36], [0.9, -0.3, 0.36], [1.05, 0.28, 0.3]].map(([x, y, r]) => [s * x, s * y, s * r]);
-    const main = [[-0.2, -0.35, 0.7], [0.45, -0.25, 0.62], [-0.7, 0.05, 0.55], [0.85, 0.12, 0.45], [0, 0.2, 0.65]].map(([x, y, r]) => [s * x, s * y, s * r]);
+    // 云团结构：宽阔雷砧肩部 + 底部翻卷风暴漩涡
+    const back = [[-1.02, 0.1, 0.4], [-0.55, -0.58, 0.46], [0.22, -0.74, 0.4], [0.95, -0.32, 0.42], [1.1, 0.24, 0.34]].map(([x, y, r]) => [s * x, s * y, s * r]);
+    const main = [[-0.24, -0.36, 0.72], [0.46, -0.26, 0.64], [-0.74, 0.06, 0.56], [0.86, 0.12, 0.48], [0, 0.22, 0.66]].map(([x, y, r]) => [s * x, s * y, s * r]);
     const all = back.concat(main);
-    // 外面一圈半透明的水汽
-    ctx.fillStyle = angry ? 'rgba(120,120,160,0.16)' : 'rgba(200,210,235,0.18)';
+    ctx.fillStyle = angry ? 'rgba(90,100,160,0.18)' : 'rgba(170,190,235,0.18)';
     ctx.beginPath();
     for (const [x, y, r] of all) {
-      ctx.moveTo(x + r * 1.1, y);
-      ctx.arc(x, y, r * 1.1, 0, TAU);
+      ctx.moveTo(x + r * 1.09, y);
+      ctx.arc(x, y, r * 1.09, 0, TAU);
     }
     ctx.fill();
-    const rim = angry ? '#ffe9a0' : '#fff8e8';
+    const rim = angry ? '#ffe688' : '#e6f2ff';
     if (angry) {
-      cloudMass(ctx, back, '#6a6a86', '#2a2a3c', '#0c0c14', '#05050a', 0.5, rim, 0.35);
-      cloudMass(ctx, main, '#9a9ab8', '#3e3e56', '#14141e', '#05050a', 0.55, rim, 0.55);
+      cloudMass(ctx, back, '#585c82', '#22243e', '#0a0b16', '#04050c', 0.55, rim, 0.38);
+      cloudMass(ctx, main, '#8288b0', '#323658', '#111324', '#05060f', 0.58, rim, 0.55);
     } else {
-      cloudMass(ctx, back, '#a8b2c8', '#525c78', '#1e2232', '#101420', 0.5, rim, 0.35);
-      cloudMass(ctx, main, '#d4dcee', '#76809c', '#2a2e40', '#101420', 0.5, rim, 0.55);
+      cloudMass(ctx, back, '#8d9cb8', '#424d6e', '#1a2034', '#0e1222', 0.52, rim, 0.36);
+      cloudMass(ctx, main, '#c2d0e8', '#5e6b8e', '#232942', '#101424', 0.52, rim, 0.56);
     }
     ctx.save();
     puffPath(ctx, all);
     ctx.clip();
-    // 云卷的纹理：下半圈暗、上半圈亮
-    curls(ctx, 0, -s * 0.15, s * 1.15, s * 0.75, 30, angry ? '#05050a' : '#141826', 0.3, 5, s * 0.1, s * 0.03, 0.15 * Math.PI);
-    curls(ctx, 0, -s * 0.15, s * 1.15, s * 0.75, 30, '#ffffff', angry ? 0.12 : 0.22, 5, s * 0.1, s * 0.025, 1.15 * Math.PI);
-    // 云里窜动的电光（一闪一闪）
-    const va = (warn ? 0.95 : angry ? 0.7 : 0.45) * (0.6 + 0.4 * Math.abs(Math.sin(t * 9)));
-    veins(ctx, -s * 1.0, s * 0.05, s * 0.4, -0.5, 2, bolt, va, 11 + (fr % 3), s * 0.035);
-    veins(ctx, s * 1.0, s * 0.2, s * 0.38, -2.6, 2, bolt, va, 17 + (fr % 4), s * 0.035);
-    if (angry || warn) veins(ctx, -s * 0.2, -s * 0.9, s * 0.35, 0.35, 2, bolt, va, 23 + (fr % 2), s * 0.035);
+    curls(ctx, 0, -s * 0.14, s * 1.18, s * 0.76, 28, angry ? '#05060e' : '#12182c', 0.32, 5, s * 0.1, s * 0.03, 0.15 * Math.PI);
+    curls(ctx, 0, -s * 0.14, s * 1.18, s * 0.76, 24, '#e8f4ff', angry ? 0.12 : 0.22, 5, s * 0.1, s * 0.025, 1.15 * Math.PI);
+    const va = (warn ? 0.95 : angry ? 0.75 : 0.5) * (0.6 + 0.4 * Math.abs(Math.sin(t * 9)));
+    veins(ctx, -s * 1.02, s * 0.05, s * 0.42, -0.5, 2, bolt, va, 11 + (fr % 3), s * 0.035);
+    veins(ctx, s * 1.02, s * 0.2, s * 0.4, -2.6, 2, arcBlue, va * 0.9, 17 + (fr % 4), s * 0.032);
+    if (angry || warn) veins(ctx, -s * 0.2, -s * 0.92, s * 0.38, 0.35, 2, bolt, va, 23 + (fr % 2), s * 0.035);
     ctx.restore();
-    // 体内的电光
-    glow(ctx, 0, 0, s * 0.9, bolt, warn ? 0.65 : 0.25);
-    // 小金冠：歪戴在头顶，金属的亮边 + 一颗会发光的宝石
+    // 云心雷核微光
+    glow(ctx, -s * 0.05, -s * 0.02, s * 0.85, angry ? bolt : arcBlue, warn ? 0.52 : 0.24);
+    // 悬浮雷霆战冠（锯齿雷角金冠 + 中央雷晶）
     ctx.save();
-    ctx.translate(-s * 0.12, -s * 0.99);
-    ctx.rotate(-0.18 + Math.sin(t * 2 + 1) * 0.05);
-    const cw = s * 0.22;
-    const ch = s * 0.24;
+    ctx.translate(-s * 0.06, -s * 0.88 + Math.sin(t * 3.2) * s * 0.035);
+    ctx.rotate(-0.08 + Math.sin(t * 2 + 1) * 0.04);
+    const cw = s * 0.38;
+    const ch = s * 0.34;
     const crown = () => {
       ctx.beginPath();
       ctx.moveTo(-cw, 0);
-      ctx.lineTo(-cw * 1.1, -ch);
-      ctx.lineTo(-cw * 0.45, -ch * 0.55);
-      ctx.lineTo(0, -ch * 1.2);
-      ctx.lineTo(cw * 0.45, -ch * 0.55);
-      ctx.lineTo(cw * 1.1, -ch);
+      ctx.lineTo(-cw * 1.15, -ch * 0.95);
+      ctx.lineTo(-cw * 0.62, -ch * 0.48);
+      ctx.lineTo(-cw * 0.36, -ch * 1.08);
+      ctx.lineTo(-cw * 0.16, -ch * 0.55);
+      ctx.lineTo(0, -ch * 1.32);
+      ctx.lineTo(cw * 0.16, -ch * 0.55);
+      ctx.lineTo(cw * 0.36, -ch * 1.08);
+      ctx.lineTo(cw * 0.62, -ch * 0.48);
+      ctx.lineTo(cw * 1.15, -ch * 0.95);
       ctx.lineTo(cw, 0);
       ctx.closePath();
     };
     crown();
-    ctx.fillStyle = linear(ctx, cw, -ch, -cw, 0, [[0, '#fff4c0'], [0.35, '#f0c040'], [0.7, '#a87018'], [1, '#6a4410']]);
+    ctx.fillStyle = linear(ctx, cw, -ch * 1.2, -cw, 0, [[0, '#fff7c8'], [0.32, '#f2c144'], [0.7, '#9c6618'], [1, '#4c300a']]);
     ctx.fill();
+    ctx.strokeStyle = '#24180c';
+    ctx.lineWidth = Math.max(0.9, s * 0.024);
+    ctx.stroke();
+    rimEdge(ctx, crown, '#fffbe6', 0.7, s * 0.03, s * 0.018, s * 0.018);
+    // 冠额雷晶宝石
+    glow(ctx, 0, -ch * 0.26, s * 0.2, arcBlue, 0.75, true);
+    ctx.fillStyle = linear(ctx, 0, -ch * 0.46, 0, -ch * 0.08, [[0, '#ffffff'], [0.45, '#86e2ff'], [1, '#2662b8']]);
+    ctx.beginPath();
+    ctx.moveTo(0, -ch * 0.46);
+    ctx.lineTo(s * 0.065, -ch * 0.26);
+    ctx.lineTo(0, -ch * 0.06);
+    ctx.lineTo(-s * 0.065, -ch * 0.26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // 暗金锻造风暴面铠（嵌于云雾之中，取代原卡通眉毛与噘嘴）
     ctx.save();
-    crown();
-    ctx.clip();
-    ctx.fillStyle = linear(ctx, 0, -ch * 0.3, 0, 0, [[0, 'rgba(255,250,220,0.55)'], [1, 'rgba(110,60,10,0.4)']]);
-    ctx.fillRect(-cw * 1.2, -ch * 0.3, cw * 2.4, ch * 0.3);
-    ctx.restore();
-    rimEdge(ctx, crown, '#ffffff', 0.75, s * 0.035, s * 0.02, s * 0.02);
-    for (const [px, py] of [[-cw * 1.1, -ch], [0, -ch * 1.2], [cw * 1.1, -ch]]) dot(ctx, px, py, s * 0.025, '#ffe680', 0.9);
-    dot(ctx, 0, -ch * 0.16, s * 0.04, '#8ad8ff', 0.95);
-    ctx.restore();
-    // 眼窝：深一点，发光的眼睛才看得清
-    ctx.fillStyle = rgba('#0a0a18', angry ? 0.55 : 0.4);
+    ctx.translate(-s * 0.05, 0);
+    // 面具底影（幽深雷涡眼眶）
+    ctx.fillStyle = 'rgba(8,10,24,0.78)';
     ctx.beginPath();
-    for (const ex of [-0.275, 0.175]) {
-      ctx.moveTo(s * ex + s * 0.17, -s * 0.01);
-      ctx.ellipse(s * ex, -s * 0.01, s * 0.17, s * 0.1, 0, 0, TAU);
-    }
+    ctx.moveTo(-s * 0.52, -s * 0.28);
+    ctx.lineTo(0, -s * 0.14);
+    ctx.lineTo(s * 0.52, -s * 0.28);
+    ctx.lineTo(s * 0.42, s * 0.18);
+    ctx.lineTo(0, s * 0.46);
+    ctx.lineTo(-s * 0.42, s * 0.18);
+    ctx.closePath();
     ctx.fill();
-    // 生气的眉毛、发光的眼睛和噘着的嘴
-    ctx.strokeStyle = '#0a0a14';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
+    // 两侧青铜暗金眉甲与颊甲（硬朗金属切面）
+    const maskGrad = linear(ctx, s * 0.45, -s * 0.34, -s * 0.45, s * 0.42, [[0, '#f4d17a'], [0.35, '#a8782c'], [0.75, '#4b3826'], [1, '#221c28']]);
+    ctx.fillStyle = maskGrad;
+    ctx.strokeStyle = '#181420';
+    ctx.lineWidth = Math.max(0.9, s * 0.025);
+    // 眉脊与鼻梁甲
     ctx.beginPath();
-    ctx.moveTo(-s * 0.5, -s * 0.3);
-    ctx.quadraticCurveTo(-s * 0.3, -s * 0.28, -s * 0.12, -s * 0.15);
-    ctx.moveTo(s * 0.4, -s * 0.3);
-    ctx.quadraticCurveTo(s * 0.2, -s * 0.28, s * 0.02, -s * 0.15);
+    ctx.moveTo(-s * 0.58, -s * 0.34);
+    ctx.lineTo(-s * 0.12, -s * 0.18);
+    ctx.lineTo(0, -s * 0.32);
+    ctx.lineTo(s * 0.12, -s * 0.18);
+    ctx.lineTo(s * 0.58, -s * 0.34);
+    ctx.lineTo(s * 0.46, -s * 0.12);
+    ctx.lineTo(s * 0.08, -s * 0.04);
+    ctx.lineTo(0, s * 0.22);
+    ctx.lineTo(-s * 0.08, -s * 0.04);
+    ctx.lineTo(-s * 0.46, -s * 0.12);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
-    eyes(ctx, -s * 0.05, -s * 0.02, s * 0.45, s * 0.1, bolt, 0);
-    ctx.strokeStyle = 'rgba(10,10,20,0.6)';
-    ctx.lineWidth = s * 0.045;
+    // 左右下颚闪电纹护颊板（威严风暴胡须感）
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = maskGrad;
+      ctx.beginPath();
+      ctx.moveTo(side * s * 0.46, -s * 0.04);
+      ctx.lineTo(side * s * 0.52, s * 0.2);
+      ctx.lineTo(side * s * 0.22, s * 0.42);
+      ctx.lineTo(side * s * 0.09, s * 0.32);
+      ctx.lineTo(side * s * 0.28, s * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // 眉甲顶部金色受光棱
+    ctx.strokeStyle = rgba('#fff4c4', 0.75);
+    ctx.lineWidth = Math.max(0.8, s * 0.022);
     ctx.beginPath();
-    ctx.arc(-s * 0.05, s * 0.3, s * 0.09, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.moveTo(-s * 0.52, -s * 0.31);
+    ctx.lineTo(-s * 0.12, -s * 0.17);
+    ctx.lineTo(0, -s * 0.29);
+    ctx.lineTo(s * 0.12, -s * 0.17);
+    ctx.lineTo(s * 0.52, -s * 0.31);
     ctx.stroke();
+    // 威严炽烈电眼（菱形锐利电弧瞳）
+    for (const side of [-1, 1]) {
+      const ex = side * s * 0.24;
+      const ey = -s * 0.01;
+      glow(ctx, ex, ey, s * 0.24, angry ? '#ffaa40' : bolt, 0.65, true);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(ex - side * s * 0.13, ey + s * 0.03);
+      ctx.lineTo(ex, ey - s * 0.055);
+      ctx.lineTo(ex + side * s * 0.15, ey - s * 0.045);
+      ctx.lineTo(ex + side * s * 0.02, ey + s * 0.065);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = angry ? '#ff7828' : arcBlue;
+      ctx.lineWidth = Math.max(0.7, s * 0.018);
+      ctx.stroke();
+    }
+    // 面铠下沿跳跃的电弧能量核心
+    glow(ctx, 0, s * 0.32, s * 0.22, arcBlue, 0.55, true);
+    ctx.strokeStyle = rgba('#ffffff', 0.85);
+    ctx.lineWidth = Math.max(0.8, s * 0.022);
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.14, s * 0.28);
+    ctx.lineTo(-s * 0.05, s * 0.34);
+    ctx.lineTo(s * 0.04, s * 0.27);
+    ctx.lineTo(s * 0.14, s * 0.33);
+    ctx.stroke();
+    ctx.restore();
     sparkles(ctx, 0, -s * 0.2, s * 1.3, s * 0.85, warn ? 8 : 5, t * 1.5, bolt, 81, 1.6);
   };
 })((globalThis.TD = globalThis.TD || {}));
