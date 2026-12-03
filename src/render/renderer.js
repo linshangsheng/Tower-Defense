@@ -35,6 +35,25 @@
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
   const CHEAP_FX = { spark: 1, rock: 1, glow: 1, poof: 1, spirit: 1, scorch: 1, deathPop: 1 };
   const OUTLINE_C = '#3b2a1e';
+  // 颜色混合，永远返回 #rrggbb（设计书 271）：S.lighten / S.darken 返回 rgb(...)，再交给 TD.art.rgba 或再 lighten 一次会被当成 0 → 变黑。
+  // amt > 0 往白色混，amt < 0 往黑色混；输入可以是 #rgb / #rrggbb / rgb(...)
+  const hexMix = (c, amt) => {
+    let r = 0, g = 0, b = 0;
+    if (c[0] === '#') {
+      const h = c.length === 4 ? c.slice(1).split('').map((x) => x + x).join('') : c.slice(1, 7);
+      const n = parseInt(h, 16);
+      r = (n >> 16) & 255;
+      g = (n >> 8) & 255;
+      b = n & 255;
+    } else {
+      const m = c.match(/\d+(\.\d+)?/g) || [];
+      r = +m[0] || 0;
+      g = +m[1] || 0;
+      b = +m[2] || 0;
+    }
+    const f = (v) => Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt));
+    return '#' + [f(r), f(g), f(b)].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+  };
 
   class Renderer {
     constructor(canvas) {
@@ -3987,11 +4006,41 @@
         }
         if (p.kind === 'orb') {
           ctx.save();
-          ctx.globalAlpha = 0.35;
-          S.ellipse(ctx, p.x - Math.cos(p.angle) * 10, p.y - Math.sin(p.angle) * 10, 9, 9, p.tint || '#c58cff');
-          ctx.globalAlpha = 1;
-          S.ellipse(ctx, p.x, p.y, 7, 7, p.tint ? S.lighten(p.tint, 0.45) : '#d9b8ff', p.tint ? S.darken(p.tint, 0.4) : '#7a3fc0', 2);
-          S.ellipse(ctx, p.x - 2, p.y - 2, 2.5, 2.5, '#fff');
+          // 法球重新建模（设计书 271）：原来是粗描边的平面圆 + 一个灰色残影；
+          // 现在是一颗发光的球：中心近白、往外过渡到品质色、边缘压暗，身后一个边缘柔和的残影，球里两道旋转的光弧，外圈一条细亮边
+          const oc = p.tint || '#b07aff';
+          const bx = p.x - Math.cos(p.angle) * 9;
+          const by = p.y - Math.sin(p.angle) * 9;
+          const tg = ctx.createRadialGradient(bx, by, 0, bx, by, 10);
+          tg.addColorStop(0, TD.art.rgba(oc, 0.4));
+          tg.addColorStop(1, TD.art.rgba(oc, 0));
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.arc(bx, by, 10, 0, Math.PI * 2);
+          ctx.fill();
+          const og = ctx.createRadialGradient(p.x - 1.6, p.y - 1.8, 0.5, p.x, p.y, 7.2);
+          og.addColorStop(0, '#ffffff');
+          og.addColorStop(0.35, hexMix(oc, 0.55));
+          og.addColorStop(0.8, oc);
+          og.addColorStop(1, hexMix(oc, -0.35));
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+          const sp = this.t * 9 + p.x * 0.05;
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+          ctx.lineWidth = 1.1;
+          ctx.lineCap = 'round';
+          for (const k of [0, Math.PI]) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4.3, sp + k, sp + k + 1.3);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = TD.art.rgba(hexMix(oc, 0.6), 0.85);
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
           continue;
         }
@@ -4018,7 +4067,7 @@
         ctx.rotate(p.angle);
         // 箭 / 弩箭重新建模（设计书 270）：原来是一根线 + 三角形箭头 + 一个方块尾羽；
         // 现在：木杆带一条受光细线；倒钩钢箭头，上亮下暗、中间一道脊；尾部两片弯弯的羽毛（品质色），羽毛末端一个箭尾槽
-        const steel = p.tint ? S.lighten(p.tint, 0.35) : '#cfd6de';
+        const steel = p.tint ? hexMix(p.tint, 0.35) : '#cfd6de';
         const isBolt = p.kind === 'bolt';
         const L = isBolt ? 13 : 20; // 杆往后伸多长
         const H = isBolt ? 6 : 8; // 箭头根部的位置
@@ -4039,9 +4088,9 @@
         ctx.stroke();
         // 箭头：倒钩形，竖直渐变（上亮下暗）+ 中脊
         const hg = ctx.createLinearGradient(0, -4.5, 0, 4.5);
-        hg.addColorStop(0, S.lighten(steel, 0.45));
+        hg.addColorStop(0, hexMix(steel, 0.45));
         hg.addColorStop(0.5, steel);
-        hg.addColorStop(1, S.darken(steel, 0.35));
+        hg.addColorStop(1, hexMix(steel, -0.35));
         ctx.fillStyle = hg;
         ctx.beginPath();
         ctx.moveTo(tip, 0);
@@ -4066,8 +4115,8 @@
         const fx0 = -L + 1.5;
         for (const sgn of [-1, 1]) {
           const fg = ctx.createLinearGradient(fx0, 0, fx0, sgn * fw);
-          fg.addColorStop(0, S.darken(fc, 0.2));
-          fg.addColorStop(1, S.lighten(fc, 0.25));
+          fg.addColorStop(0, hexMix(fc, -0.2));
+          fg.addColorStop(1, hexMix(fc, 0.25));
           ctx.fillStyle = fg;
           ctx.beginPath();
           ctx.moveTo(fx0 + fl, sgn * 1);
