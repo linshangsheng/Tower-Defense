@@ -291,34 +291,21 @@
     ctx.stroke();
     ell(ctx, 0, 0, 3, 3, '#ff6a5a', OUT, 1.5);
   };
+  // 连珠（设计书 276）：两支有模型的箭一前一后并排飞，金色箭头，身后一道淡淡的速度线
   S.moreIcons.combo = (ctx) => {
-    for (const [y, c] of [[-7, '#ffe6a0'], [7, '#ffd27a']]) {
-      ctx.strokeStyle = '#8a5a3c';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(-15, y);
-      ctx.lineTo(10, y);
-      ctx.stroke();
-      ctx.fillStyle = c;
-      ctx.strokeStyle = OUT;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(17, y);
-      ctx.lineTo(8, y - 5);
-      ctx.lineTo(8, y + 5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#e8524a';
-      ctx.beginPath();
-      ctx.moveTo(-15, y);
-      ctx.lineTo(-19, y - 4);
-      ctx.lineTo(-11, y);
-      ctx.lineTo(-19, y + 4);
-      ctx.closePath();
-      ctx.fill();
+    ctx.strokeStyle = 'rgba(255,230,160,0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const [y, x0] of [[-7, -2], [7, -6]]) {
+      ctx.moveTo(x0 - 22, y + 3.5);
+      ctx.lineTo(x0 - 14, y + 3.5);
     }
+    ctx.stroke();
+    S.arrowIcon(ctx, 1, -7, 28, 0, '#ffd27a');
+    S.arrowIcon(ctx, -3, 7, 28, 0, '#ffd27a');
   };
+
   S.moreIcons.burn = (ctx) => {
     TD.art && TD.art.drawGlow && TD.art.drawGlow(ctx, 0, 0, 20, '#ff8a2a', 0.4);
     flame(ctx, 0, 2, 1.05, '#ff8a2a', '#ffe28a');
@@ -357,30 +344,59 @@
 
   // 新主动技能 / 外放型被动技能的图标（设计书 103）
   S.moreIcons.pierce = (ctx) => {
-    // 贯穿光矢：一支发光的长矢穿过三个怪影
-    ctx.fillStyle = 'rgba(255,214,120,0.2)';
-    ctx.fillRect(-20, -6, 40, 12);
-    for (const x of [-9, 1, 11]) ell(ctx, x, 0, 3.4, 7, 'rgba(120,90,160,0.8)');
-    ctx.strokeStyle = '#fff2c0';
-    ctx.lineWidth = 3.2;
+    // 贯穿光矢（设计书 276）：一支金色光矢穿过三个小怪影；光带两头渐隐，每个被穿过的怪身上一个亮点
+    const band = ctx.createLinearGradient(-22, 0, 22, 0);
+    band.addColorStop(0, 'rgba(255,214,120,0)');
+    band.addColorStop(0.5, 'rgba(255,214,120,0.28)');
+    band.addColorStop(1, 'rgba(255,214,120,0.05)');
+    ctx.fillStyle = band;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 6, 0, 0, TAU);
+    ctx.fill();
+    for (const x of [-9, 1, 11]) {
+      // 怪影：圆头 + 下摆，两只小眼睛
+      const g = ctx.createLinearGradient(0, -8, 0, 8);
+      g.addColorStop(0, 'rgba(150,115,200,0.95)');
+      g.addColorStop(1, 'rgba(80,55,120,0.9)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - 3.6, 7.5);
+      ctx.lineTo(x - 3.6, -3.5);
+      ctx.quadraticCurveTo(x - 3.6, -8, x, -8);
+      ctx.quadraticCurveTo(x + 3.6, -8, x + 3.6, -3.5);
+      ctx.lineTo(x + 3.6, 7.5);
+      ctx.lineTo(x + 1.8, 5.8);
+      ctx.lineTo(x, 7.5);
+      ctx.lineTo(x - 1.8, 5.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x - 2, -4.6, 1.2, 1.6);
+      ctx.fillRect(x + 0.8, -4.6, 1.2, 1.6);
+    }
     ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,240,190,0.95)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(-19, 0);
     ctx.lineTo(13, 0);
     ctx.stroke();
-    ctx.strokeStyle = '#ffd23f';
+    ctx.strokeStyle = '#ffc23a';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    for (const x of [-9, 1, 11]) ell(ctx, x, 0, 2, 2, 'rgba(255,255,235,0.95)');
+    const hg = ctx.createLinearGradient(0, -7, 0, 7);
+    hg.addColorStop(0, '#ffffff');
+    hg.addColorStop(0.5, '#ffe9a6');
+    hg.addColorStop(1, '#d99a2a');
+    ctx.fillStyle = hg;
+    ctx.strokeStyle = OUT;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(-19, 0);
+    ctx.moveTo(21, 0);
+    ctx.lineTo(11, -6.5);
     ctx.lineTo(13, 0);
-    ctx.stroke();
-    ctx.fillStyle = '#fff6d0';
-    ctx.strokeStyle = OUT;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(20, 0);
-    ctx.lineTo(10, -7);
-    ctx.lineTo(10, 7);
+    ctx.lineTo(11, 6.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();

@@ -3341,6 +3341,7 @@
 
 
   // ---------- 图标（技能、道具、补给按钮） ----------
+  S.arrowIcon = (...a) => arrowShape(...a);
   S.icon = function (ctx, id, cx, cy, r) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -3353,28 +3354,54 @@
     ctx.restore();
   };
 
+  // 图标里的箭（设计书 276）：和战斗里的箭同一套结构——描边木杆 + 受光细线、渐变钢箭头、两片红色尾羽，按长度缩放
   function arrowShape(ctx, x, y, len, angle, color) {
+    const k = len / 26;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    ctx.strokeStyle = '#8a5a3c';
-    ctx.lineWidth = 2.5;
+    const h = len / 2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 4 * k + 0.6;
     ctx.beginPath();
-    ctx.moveTo(-len / 2, 0);
-    ctx.lineTo(len / 2 - 3, 0);
+    ctx.moveTo(-h, 0);
+    ctx.lineTo(h - 3 * k, 0);
     ctx.stroke();
-    ctx.fillStyle = color || '#cfd6de';
+    ctx.strokeStyle = '#a86e44';
+    ctx.lineWidth = 2.4 * k + 0.3;
+    ctx.stroke();
+    const head = color || '#cfd6de';
+    const hg = ctx.createLinearGradient(0, -5 * k, 0, 5 * k);
+    hg.addColorStop(0, '#ffffff');
+    hg.addColorStop(0.45, head);
+    hg.addColorStop(1, '#6d7480');
+    ctx.fillStyle = hg;
     ctx.beginPath();
-    ctx.moveTo(len / 2 + 3, 0);
-    ctx.lineTo(len / 2 - 5, -4.5);
-    ctx.lineTo(len / 2 - 5, 4.5);
+    ctx.moveTo(h + 4 * k, 0);
+    ctx.lineTo(h - 5 * k, -4.8 * k);
+    ctx.lineTo(h - 3 * k, 0);
+    ctx.lineTo(h - 5 * k, 4.8 * k);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 1;
     ctx.stroke();
+    for (const sg of [-1, 1]) {
+      ctx.fillStyle = sg < 0 ? '#ff6b5a' : '#c93a3a';
+      ctx.beginPath();
+      ctx.moveTo(-h + 7 * k, sg * 1 * k);
+      ctx.quadraticCurveTo(-h + 3 * k, sg * 5.5 * k, -h - 1.5 * k, sg * 5 * k);
+      ctx.lineTo(-h + 1 * k, sg * 1 * k);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
     ctx.restore();
   }
+
 
   // 玻璃药瓶：body() 画出瓶身路径；液面在 y = level；液体从 c1（上）到 c2（下）
   function potion(ctx, body, level, c1, c2, top, bottom, half) {
