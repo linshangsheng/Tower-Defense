@@ -839,15 +839,24 @@
     for (const [lx, p, far] of [[s * 0.12, 1, true], [-s * 0.1, -1, false]]) {
       const kx = lx + s * 0.15 + step * p * s * 0.12;
       const fx = lx + step * p * s * 0.25;
+      // 腿有粗细（设计书 254）：原来整条腿是一根 0.11s 的线，远看像火柴人。大腿 0.19s、小腿 0.14s，膝盖一个关节
       ctx.strokeStyle = deep(base, far ? 0.82 : 0.6);
-      ctx.lineWidth = s * 0.11;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+      ctx.lineWidth = s * 0.19;
       ctx.beginPath();
       ctx.moveTo(lx * 0.4, hipY);
       ctx.lineTo(kx, -s * 0.45);
+      ctx.stroke();
+      ctx.lineWidth = s * 0.14;
+      ctx.beginPath();
+      ctx.moveTo(kx, -s * 0.45);
       ctx.lineTo(fx, -s * 0.06);
       ctx.stroke();
+      ctx.fillStyle = deep(base, far ? 0.78 : 0.55);
+      ctx.beginPath();
+      ctx.arc(kx, -s * 0.45, s * 0.1, 0, TAU);
+      ctx.fill();
       if (!far) {
         ctx.strokeStyle = rgba(skinHi, 0.3);
         ctx.lineWidth = Math.max(0.7, s * 0.025);
@@ -862,17 +871,17 @@
       for (const u of [0.3, 0.5, 0.7]) {
         const x = kx + (fx - kx) * u;
         const y = -s * 0.45 + s * 0.39 * u;
-        ctx.moveTo(x - s * 0.06, y - s * 0.015);
-        ctx.lineTo(x + s * 0.06, y + s * 0.015);
+        ctx.moveTo(x - s * 0.075, y - s * 0.02);
+        ctx.lineTo(x + s * 0.075, y + s * 0.02);
       }
       ctx.stroke();
       // 脚：脚掌 + 脚趾
       ctx.fillStyle = deep(base, 0.85);
       ctx.beginPath();
-      ctx.ellipse(fx - s * 0.06, -s * 0.04, s * 0.11, s * 0.05, 0, 0, TAU);
+      ctx.ellipse(fx - s * 0.07, -s * 0.045, s * 0.15, s * 0.065, 0, 0, TAU);
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(fx - s * 0.16, -s * 0.03, s * 0.035, 0, TAU);
+      ctx.arc(fx - s * 0.2, -s * 0.035, s * 0.045, 0, TAU);
       ctx.fill();
     }
     // 破旧的腰布：毛边 + 布纹，跟着步子晃
