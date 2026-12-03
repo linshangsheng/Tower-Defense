@@ -568,7 +568,7 @@
       const outK = f.life - t < 0.5 ? Math.max(0, (f.life - t) / 0.5) : 1;
       const a = Math.min(inK, outK);
       const W = C_W();
-      const cy = f.major ? 170 : 150;
+      const cy = (f.major ? 170 : 150) + (TD.compactHud && TD.compactHud() ? 20 : 0); // 紧凑模式：让开下移的 Boss 血条
       const bh = (f.major ? 112 : 74) + (f.quote ? 26 : 0);
       // 暗红色的横带，从两边合拢
       const spread = (f.major ? 1 : 0.8) * W * 0.5 * inK;

@@ -5,6 +5,12 @@
   const C = TD.config;
   const S = TD.sprites;
   // 减少动效是否生效（设计书 240）：玩家在设置里选过就按设置；没选过就跟随系统的"减少动态效果"偏好
+  // 手机紧凑模式（界面层带 compact）：顶栏更高，画布上贴近顶部的东西要让开（设计书 243）
+  TD.compactHud = function () {
+    if (typeof document === 'undefined') return false;
+    const ui = document.getElementById('ui');
+    return !!(ui && ui.classList.contains('compact'));
+  };
   TD.reduceMotionOn = function () {
     const st = TD.game && TD.game.save && TD.game.save.settings;
     if (st && st.reduceMotion === true) return true;
@@ -1106,7 +1112,12 @@
       // 只保留正在显示的一条，排队中的旧横幅直接丢弃
       this.fx = this.fx.filter((f) => !(f.kind === 'banner' && f.age < 0));
       const showing = this.fx.find((f) => f.kind === 'banner' && f.age < f.life);
-      const delay = showing ? Math.min(0.8, showing.life - showing.age) : 0;
+      // 正在显示的那条最多再留 0.8 秒（期间照常淡出），新的等它完全消失再出来——原来只等 0.8 秒、旧的却要显示满 1.8 秒，两条叠在同一位置（设计书 243）
+      let delay = 0;
+      if (showing) {
+        showing.life = Math.min(showing.life, Math.max(showing.age, 0) + 0.8);
+        delay = showing.life - Math.max(showing.age, 0);
+      }
       this.fx.push({ kind: 'banner', str: text, life: 1.8, age: -delay, boss: !!(opts && opts.boss) });
     }
 
@@ -4198,7 +4209,8 @@
     drawOneBossBar(boss, cx, w) {
       const ctx = this.ctx;
       const x = cx - w / 2;
-      const y = C.fieldTop - 26;
+      // 手机紧凑模式的顶栏更高（到 y≈90），血条挪到顶栏下面（设计书 243）
+      const y = TD.compactHud() ? C.fieldTop + 2 : C.fieldTop - 26;
       ctx.save();
       // 深色玻璃底 + 发光的血条（设计书 54.5）
       const frame = ctx.createLinearGradient(0, y - 6, 0, y + 20);
@@ -5106,7 +5118,7 @@
             // Boss 登场的标题卡还在（中心 150 / 170、高 74～138）：横幅挪到卡片下面，不压在 Boss 的台词上（设计书 241）
             let by = 235;
             const card = this.vfx && this.vfx.fx.find((c) => c.kind === 'bossCard' && c.age < c.life);
-            if (card) by = (card.major ? 170 : 150) + ((card.major ? 112 : 74) + (card.quote ? 26 : 0)) / 2 + 44;
+            if (card) by = (card.major ? 170 : 150) + (TD.compactHud() ? 20 : 0) + ((card.major ? 112 : 74) + (card.quote ? 26 : 0)) / 2 + 44;
             ctx.font = `300 34px ${FLOAT.font}`;
             if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
             ctx.textAlign = 'center';
