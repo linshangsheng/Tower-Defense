@@ -2454,6 +2454,7 @@
     if (hb > 0 && hb !== TD.hudBottom) {
       TD.hudBottom = hb;
       screenEl.style.setProperty('--hud-b', hb + 'px');
+      root.style.setProperty('--hud-b', hb + 'px'); // 提示胶囊、精英提示挂在根节点下，也要用
     }
   }
 

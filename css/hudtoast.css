@@ -131,3 +131,7 @@
   opacity: 0 !important;
   transition: opacity 0.2s;
 }
+
+/* 战斗中，关卡提示和精英提示也排在顶栏实际底边之下（设计书 253） */
+#ui:has(.battle-hud) .toast.tip { top: calc(var(--hud-b, 48px) + 8px); }
+#ui:has(.battle-hud) .elite-tip { top: calc(var(--hud-b, 48px) + 24px); }
