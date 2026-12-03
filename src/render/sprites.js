@@ -3376,6 +3376,70 @@
     ctx.restore();
   }
 
+  // 玻璃药瓶：body() 画出瓶身路径；液面在 y = level；液体从 c1（上）到 c2（下）
+  function potion(ctx, body, level, c1, c2, top, bottom, half) {
+    // 瓶身的玻璃（很淡）
+    body();
+    ctx.fillStyle = 'rgba(210,232,255,0.22)';
+    ctx.fill();
+    ctx.save();
+    body();
+    ctx.clip();
+    // 药水
+    const lg = ctx.createLinearGradient(0, level, 0, bottom);
+    lg.addColorStop(0, c1);
+    lg.addColorStop(1, c2);
+    ctx.fillStyle = lg;
+    ctx.fillRect(-30, level, 60, bottom - level + 2);
+    // 液面：一条亮线 + 下面一点阴影
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(-30, level, 60, 1.4);
+    // 气泡
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    for (const [bx, by, br] of [[-3, level + 5, 1.4], [2.5, level + 9, 1], [-0.5, level + 12, 0.8]]) {
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 底部压暗
+    const sg = ctx.createLinearGradient(0, bottom - 6, 0, bottom);
+    sg.addColorStop(0, 'rgba(0,0,0,0)');
+    sg.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(-30, bottom - 6, 60, 6);
+    ctx.restore();
+    // 玻璃描边 + 左侧一道竖高光 + 右下一点反光
+    body();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-half + 2.5, top + 4 > level ? level - 2 : top + 6);
+    ctx.lineTo(-half + 2.5, bottom - 6);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    ctx.arc(half - 3.5, bottom - 5, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function cork(ctx, x, y, w, h) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, '#6e4630');
+    g.addColorStop(0.4, '#b07a50');
+    g.addColorStop(1, '#5b3a26');
+    roundRect(ctx, x, y, w, h, 1.6);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(40,24,14,0.5)';
+    ctx.fillRect(x + w * 0.3, y + h * 0.35, 1, 1);
+    ctx.fillRect(x + w * 0.65, y + h * 0.6, 1, 1);
+  }
+
   const ICONS = {
     default(ctx) {
       ellipse(ctx, 0, 0, 14, 14, '#ffd23f', OUTLINE, 2);
@@ -3493,35 +3557,34 @@
       ctx.fillRect(-4, -1.5, 8, 3);
       ctx.restore();
     },
+    // 药瓶重新建模（设计书 272）：原来是一整块颜色填满的瓶子；现在是透明玻璃 + 里面装的药水（液面、气泡），玻璃上一道高光，软木塞有明暗
     haste(ctx) {
-      ctx.fillStyle = '#ffb347';
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-4, -16);
-      ctx.lineTo(4, -16);
-      ctx.lineTo(4, -8);
-      ctx.lineTo(12, 6);
-      ctx.quadraticCurveTo(14, 16, 0, 16);
-      ctx.quadraticCurveTo(-14, 16, -12, 6);
-      ctx.lineTo(-4, -8);
-      ctx.closePath();
+      const body = () => {
+        ctx.beginPath();
+        ctx.moveTo(-4, -14);
+        ctx.lineTo(4, -14);
+        ctx.lineTo(4, -8);
+        ctx.lineTo(12, 6);
+        ctx.quadraticCurveTo(14, 16, 0, 16);
+        ctx.quadraticCurveTo(-14, 16, -12, 6);
+        ctx.lineTo(-4, -8);
+        ctx.closePath();
+      };
+      potion(ctx, body, -1, '#ffe08a', '#ff9a2e', -6, 16, 9.5);
+      // 瓶口的一圈玻璃唇 + 软木塞
+      roundRect(ctx, -5.5, -15.5, 11, 3, 1.5);
+      ctx.fillStyle = 'rgba(235,245,255,0.75)';
       ctx.fill();
-      ctx.stroke();
-      ellipse(ctx, -3, 6, 3, 4, 'rgba(255,255,255,0.6)');
-      ctx.fillStyle = '#8a5a3c';
-      ctx.fillRect(-5, -20, 10, 5);
+      cork(ctx, -4, -21, 8, 6);
     },
     freeze(ctx) {
-      ctx.fillStyle = '#bfe9ff';
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 2;
-      roundRect(ctx, -11, -10, 22, 26, 7);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#8a5a3c';
-      ctx.fillRect(-5, -17, 10, 7);
+      const body = () => roundRect(ctx, -11, -10, 22, 26, 7);
+      potion(ctx, body, -3, '#e6f7ff', '#5fb4ee', -10, 16, 8);
+      ctx.save();
+      ctx.globalAlpha = 0.9;
       ICONS.frostMini(ctx);
+      ctx.restore();
+      cork(ctx, -5, -17, 10, 7);
     },
     frostMini(ctx) {
       ctx.strokeStyle = '#3d8fd1';
