@@ -500,6 +500,8 @@
     // 高清屏（设计书 228）：画布实际显示成多少物理像素 ÷ 1280，最高画质档按它提分辨率（1～2 倍，取 0.25 的整数倍）
     const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
     game.hdScale = Math.max(1, Math.min(2, Math.round(s * dpr * 4) / 4));
+    // 环境光边框：舞台四周空出来的边超过 24 像素才打开（16:9 的屏幕不用）
+    game.letterbox = (rotated ? Math.max(h - C.width * s, w - C.height * s) : Math.max(w - C.width * s, h - C.height * s)) > 24;
     if (TD.quality) TD.quality.hdCapable = game.hdScale > 1;
     game.rotated = rotated;
     // 大字模式（设计书 47）：自动 = 缩放小于 0.75（手机）时开启
@@ -543,6 +545,24 @@
       }
     }
   }
+  // 环境光边框（设计书 244）：每半秒把战场画面缩成 64×36 拷到背后的画布上，样式里再模糊、压暗、放大铺满屏幕。
+  // 低画质档、减少动效、没有空边时关掉
+  let backdropAt = -1e9;
+  function updateBackdrop(ts) {
+    const bd = document.getElementById('backdrop');
+    if (!bd) return;
+    const on = !!game.letterbox && (!TD.quality || TD.quality.level < 2) && !(TD.reduceMotionOn && TD.reduceMotionOn());
+    if (bd.classList.contains('on') !== on) bd.classList.toggle('on', on);
+    if (!on || ts - backdropAt < 500) return;
+    backdropAt = ts;
+    try {
+      const g = bd.getContext('2d');
+      g.drawImage(game.renderer.canvas, 0, 0, bd.width, bd.height);
+    } catch (e) {
+      /* 画不了就算了 */
+    }
+  }
+
   function frameBody(ts) {
     const raw = ts - last;
     const dt = Math.min(0.05, raw / 1000 || 0);
@@ -570,6 +590,7 @@
     // 暂停、切后台时的间隔不算
     if (TD.quality && !document.hidden && !game.paused && !game.introPaused) TD.quality.record(raw);
     game.renderer.render(renderDt);
+    updateBackdrop(ts);
     // 门户（设计书 128）：战斗进行中、没暂停、没在播开场 / 剧情 = 真正在玩
     TD.portal.setPlaying(!!b && !b.over && !game.paused && !game.introPaused && !document.hidden);
     if (b) {

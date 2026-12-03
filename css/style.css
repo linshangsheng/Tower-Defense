@@ -4718,3 +4718,16 @@ html[lang='ko'] .title-main {
   text-align: center;
   z-index: 2;
 }
+
+/* 环境光边框（设计书 244）：屏幕比例和 16:9 不一样时，空出来的边里铺一张战场画面的模糊、压暗版 */
+#backdrop {
+  position: fixed;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  filter: blur(28px) brightness(0.6) saturate(1.25);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+#backdrop.on { opacity: 1; }
