@@ -3542,25 +3542,61 @@
       ])
         arrowShape(ctx, x, y, 16, Math.PI / 2 + 0.15);
     },
+    // 冰霜（设计书 279）：冰晶雪花——淡蓝光晕；深蓝描边 + 从中心白到枝尖冰蓝的渐变主枝 + 一条白色细芯；中心一颗六边形冰晶
     frost(ctx) {
-      ctx.strokeStyle = '#3d8fd1';
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 3; i++) {
-        ctx.save();
-        ctx.rotate((i * Math.PI) / 3);
+      if (TD.art && TD.art.drawGlow) TD.art.drawGlow(ctx, 0, 0, 21, '#8fd4ff', 0.3);
+      const flake = () => {
         ctx.beginPath();
-        ctx.moveTo(0, -16);
-        ctx.lineTo(0, 16);
-        ctx.moveTo(-5, -12);
-        ctx.lineTo(0, -7);
-        ctx.lineTo(5, -12);
-        ctx.moveTo(-5, 12);
-        ctx.lineTo(0, 7);
-        ctx.lineTo(5, 12);
-        ctx.stroke();
-        ctx.restore();
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI) / 3;
+          const c = Math.cos(a);
+          const sn = Math.sin(a);
+          const P = (x, y) => [x * c - y * sn, x * sn + y * c];
+          for (const sg of [-1, 1]) {
+            let [x, y] = P(0, sg * 16);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(x, y);
+            [x, y] = P(-5, sg * 12);
+            ctx.moveTo(x, y);
+            [x, y] = P(0, sg * 7);
+            ctx.lineTo(x, y);
+            [x, y] = P(5, sg * 12);
+            ctx.lineTo(x, y);
+          }
+        }
+      };
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      flake();
+      ctx.strokeStyle = '#1f4f86';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 17);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.5, '#a6dcff');
+      g.addColorStop(1, '#4aa3e6');
+      flake();
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      flake();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 + Math.PI / 6;
+        ctx.lineTo(Math.cos(a) * 4.6, Math.sin(a) * 4.6);
       }
-      ellipse(ctx, 0, 0, 4, 4, '#bfe9ff', '#3d8fd1', 2);
+      ctx.closePath();
+      const cg = ctx.createLinearGradient(-4, -4, 4, 4);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(1, '#7cc8ff');
+      ctx.fillStyle = cg;
+      ctx.fill();
+      ctx.strokeStyle = '#1f4f86';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     },
     // 雷击（设计书 277）：闪电带一圈淡黄光晕，本体从亮黄到橙色渐变，左边一道白色高光
     thunder(ctx) {
@@ -3822,8 +3858,26 @@
       star(ctx, 0, 1, 7);
       ellipse(ctx, -4, -6, 2, 1.3, 'rgba(255,255,255,0.75)');
     },
+    // 熟练（设计书 279）：表盘有一圈金色表框和刻度，表盘本身从中心亮到边缘略暗
     master(ctx) {
-      ellipse(ctx, 0, 0, 16, 16, '#fff3c4', OUTLINE, 2);
+      const fg = ctx.createLinearGradient(0, -18, 0, 18);
+      fg.addColorStop(0, '#ffe08a');
+      fg.addColorStop(1, '#c08a2a');
+      ellipse(ctx, 0, 0, 17.5, 17.5, fg, OUTLINE, 2);
+      const dg = ctx.createRadialGradient(-3, -4, 1, 0, 0, 15);
+      dg.addColorStop(0, '#fffdf0');
+      dg.addColorStop(1, '#efe0b0');
+      ellipse(ctx, 0, 0, 14, 14, dg, 'rgba(60,40,20,0.5)', 1);
+      ctx.strokeStyle = 'rgba(60,40,20,0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        const r0 = i % 3 ? 11.5 : 10;
+        ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        ctx.lineTo(Math.cos(a) * 13, Math.sin(a) * 13);
+      }
+      ctx.stroke();
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -3832,9 +3886,10 @@
       ctx.moveTo(0, 0);
       ctx.lineTo(8, 4);
       ctx.stroke();
+      ellipse(ctx, 0, 0, 2, 2, '#c08a2a', OUTLINE, 1);
       ctx.strokeStyle = '#e04848';
       ctx.beginPath();
-      ctx.arc(0, 0, 20, -2.4, -0.6);
+      ctx.arc(0, 0, 21, -2.4, -0.6);
       ctx.stroke();
     },
     purse(ctx) {
