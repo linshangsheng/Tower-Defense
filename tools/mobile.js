@@ -66,6 +66,31 @@ try {
       });
     });
     check(pts.every(Boolean), '点击坐标能还原成舞台坐标');
+    // 顶部的 HUD 不互相压住（设计书 243）：塞满任务标签、构筑徽章、下一波预告，量它们和顶栏的矩形
+    const hud = await page.evaluate(() => {
+      const b = TD.game.battle;
+      b.perfectStreak = 3;
+      b.activeSets = ['marksman'];
+      b.pactsTaken = ['speed'];
+      b.waveState = 'waiting';
+      b.countdown = 8;
+      b.waveIndex = 0;
+      TD.ui.updateHud();
+      const R = (sel) => {
+        const e = document.querySelector(sel);
+        if (!e || e.classList.contains('hidden') || !e.offsetParent) return null;
+        const r = e.getBoundingClientRect();
+        return { sel, l: r.left, t: r.top, r: r.right, b: r.bottom };
+      };
+      const tops = ['.wall-bar', '.wave-box', '.hud-copper', '.pause-btn'].map(R).filter(Boolean);
+      const floats = ['.mission-chip', '.build-badges', '.next-wave'].map(R).filter(Boolean);
+      const bad = [];
+      for (const f of floats)
+        for (const t of tops.concat(floats))
+          if (f !== t && f.l < t.r - 1 && t.l < f.r - 1 && f.t < t.b - 1 && t.t < f.b - 1) bad.push(f.sel + ' × ' + t.sel);
+      return { bad, n: floats.length };
+    });
+    check(hud.n >= 2 && hud.bad.length === 0, hud.bad.length ? '顶部 HUD 互相遮挡：' + hud.bad.join('，') : '顶部 HUD 不互相遮挡');
     await page.evaluate(() => {
       TD.game.paused = true;
       TD.ui.showShop(45, 'equip');
