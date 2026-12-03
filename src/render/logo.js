@@ -484,9 +484,12 @@
   function titleText(ctx, alpha, sweep) {
     if (alpha <= 0) return;
     const tc = titleText.c || (titleText.c = document.createElement('canvas'));
-    tc.width = 760;
-    tc.height = 200;
+    // 高清屏（设计书 246）：标题字按画布倍率画，贴的时候按 760×200 贴
+    const tk = L.hd();
+    tc.width = Math.round(760 * tk);
+    tc.height = Math.round(200 * tk);
     const t = tc.getContext('2d');
+    t.scale(tk, tk);
     t.textAlign = 'center';
     t.textBaseline = 'middle';
     // 游戏名随语言变长（英文 / 德文比中文宽得多）：按实际宽度缩小字号，最宽留 700 像素
@@ -514,28 +517,33 @@
     sg.addColorStop(0.5, 'rgba(255,255,255,0.85)');
     sg.addColorStop(1, 'rgba(255,255,255,0)');
     t.fillStyle = sg;
-    t.setTransform(1, 0, -0.35, 1, 0, 0);
+    t.setTransform(tk, 0, -0.35 * tk, tk, 0, 0);
     t.fillRect(0, 0, 1200, 200);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.globalCompositeOperation = 'lighter';
     softGlow(ctx, CX, CY + 230, 360, '#ff9a3a', 0.12 * alpha);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(tc, CX - 380, CY + 130 + (1 - alpha) * 16);
+    ctx.drawImage(tc, CX - 380, CY + 130 + (1 - alpha) * 16, 760, 200);
     ctx.restore();
   }
 
   const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const span = (t, a, b) => ease((t - a) / (b - a));
 
+  // 高清倍率（设计书 246）：和战斗画布一样按"舞台缩放 × 设备像素比"，最多 2 倍
+  L.hd = () => (TD.game && TD.game.hdScale > 1 ? TD.game.hdScale : 1);
+
   // 播放启动动画；结束（或被跳过）后调用 onDone
   L.playSplash = function (stage, onDone) {
     const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
+    const hk = L.hd();
+    c.width = Math.round(W * hk);
+    c.height = Math.round(H * hk);
     c.id = 'splash';
     stage.appendChild(c);
     const ctx = c.getContext('2d');
+    ctx.scale(hk, hk);
     const bg = forest();
     const rnd = rand(42);
     const flies = Array.from({ length: 70 }, () => ({ x: rnd() * W, y: rnd() * H, vx: (rnd() - 0.5) * 20, vy: -5 - rnd() * 15, ph: rnd() * 6, r: 1 + rnd() * 2, on: rnd() * 3.5 }));
