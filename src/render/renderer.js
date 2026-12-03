@@ -5103,19 +5103,23 @@
             ctx.globalAlpha = Math.min(inK, outK);
             const rm = this.reduceMotion();
             const dy = rm ? 0 : (1 - inK) * 10;
+            // Boss 登场的标题卡还在（中心 150 / 170、高 74～138）：横幅挪到卡片下面，不压在 Boss 的台词上（设计书 241）
+            let by = 235;
+            const card = this.vfx && this.vfx.fx.find((c) => c.kind === 'bossCard' && c.age < c.life);
+            if (card) by = (card.major ? 170 : 150) + ((card.major ? 112 : 74) + (card.quote ? 26 : 0)) / 2 + 44;
             ctx.font = `300 34px ${FLOAT.font}`;
             if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
             ctx.textAlign = 'center';
             ctx.shadowColor = 'rgba(8,12,24,0.7)';
             ctx.shadowBlur = 10;
             ctx.fillStyle = 'rgba(255,255,255,0.96)';
-            ctx.fillText(f.str, C.width / 2, 235 + dy);
+            ctx.fillText(f.str, C.width / 2, by + dy);
             ctx.shadowBlur = 0;
             if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
             if (f.boss) {
               const w = Math.min(220, ctx.measureText(f.str).width + 40) * (rm ? 1 : easeOut(Math.min(1, f.age / 0.5)));
               ctx.fillStyle = FLOAT.accent;
-              ctx.fillRect(C.width / 2 - w / 2, 250, w, 2);
+              ctx.fillRect(C.width / 2 - w / 2, by + 15, w, 2);
             }
             break;
           }
