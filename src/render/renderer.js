@@ -20,6 +20,7 @@
       return false;
     }
   };
+  const DOT_SRC = { vortex: 1, firewall: 1, burn: 1, poison: 1, arrowRain: 1 };
   const DRAW_SCALE = 1.25; // 怪物绘制放大倍数（不影响判定）
   // 战场提示文字的统一样式（苹果 HIG 字阶 17 / 20 / 24，半粗，1px 暗描边，上浮 + ease-out 淡出）。
   // 连击、晋升、集结、战意等飘字、横幅都从这里取字号，别在别处硬编码。
@@ -1136,7 +1137,9 @@
       // 合并飘字：同一只怪 0.25 秒内连续挨打（连射、多重箭、技能和灼烧叠在一起），伤害累加到同一个数字上并重新弹一下，
       // 不再每一下都冒一个新数字（密集战斗里会叠成一长串，设计书 148）
       const prev = e.m._hitText;
-      if (prev && prev.kind === 'text' && prev.age < 0.25 && prev.age >= 0 && !!prev.crit === !!big && prev.src === e.source && this.fx.includes(prev)) {
+      // 持续伤害（漩涡、火墙、灼烧、中毒、箭雨）一跳一跳地打，间隔比连射长：合并窗口放宽到 0.7 秒，数字一路往上涨
+      const dot = DOT_SRC[e.source];
+      if (prev && prev.kind === 'text' && prev.age < (dot ? 0.7 : 0.25) && prev.age >= 0 && !!prev.crit === !!big && prev.src === e.source && this.fx.includes(prev)) {
         prev.sum += e.dmg;
         prev.str = (big ? '暴击 ' : '') + Math.round(prev.sum);
         prev.age = Math.min(prev.age, 0.08);
@@ -1147,6 +1150,12 @@
         let wordy = big;
         let sz = size;
         let skipText = false;
+        if (dot && !big) {
+          // 范围持续伤害一次罩住一大片：同一来源同时最多 6 个数字，其余的怪不另冒数字（伤害照算）
+          let n = 0;
+          for (const f of this.fx) if (f.kind === 'text' && f.src === e.source && f.age < f.life) n++;
+          if (n >= 6) skipText = true;
+        }
         if (big) {
           let alive = 0;
           for (const f of this.fx) if (f.kind === 'text' && f.crit && f.age < 0.9) alive++;

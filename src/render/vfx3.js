@@ -29,9 +29,12 @@
     });
   };
   V.lanceHit = function (x, y) {
-    this.fx.push({ kind: 'star', x, y, r: 46, color: '#fff2c0', rays: 8, life: 0.4, age: 0, rot: rnd(0, TAU) });
-    this.fx.push({ kind: 'ring', x, y, r0: 6, r1: 46, color: '#ffd23f', w: 3, life: 0.35, age: 0 });
-    this.spawn(8, () => {
+    // 一箭穿一串怪时每只都炸一圈会叠成一排硬边的黄圈：同时最多 3 圈（压扁成贴地的透视圈、细一点），其余只留星芒和火花
+    let rings = 0;
+    for (const f of this.fx) if (f.lance && f.age < f.life) rings++;
+    this.fx.push({ kind: 'star', x, y, r: rings < 3 ? 46 : 34, color: '#fff2c0', rays: 8, life: 0.4, age: 0, rot: rnd(0, TAU) });
+    if (rings < 3) this.fx.push({ kind: 'ring', x, y, r0: 8, r1: 44, color: '#ffd23f', w: 2.2, life: 0.32, age: 0, flat: 0.6, lance: true });
+    this.spawn(rings < 3 ? 8 : 4, () => {
       const a = rnd(0, TAU);
       const v = rnd(80, 220);
       return { kind: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 400, life: rnd(0.25, 0.5), r: rnd(1.4, 2.4), color: '#fff2c0', drag: 0.95 };
@@ -310,26 +313,53 @@
       const fade = Math.min(1, f.age / 0.25) * (rest < 0.5 ? Math.max(0, rest / 0.5) : 1);
       const t = f.age;
       ctx.globalCompositeOperation = 'lighter';
-      const base = f.y0 + f.h * 0.92;
-      const n = Math.floor((f.x1 - f.x0) / 13);
-      for (let i = 0; i < n; i++) {
-        const x = f.x0 + 40 + i * 13;
-        if (x > f.x1) break;
-        const hh = f.h * (0.55 + hash(i, 2) * 0.55) * (0.65 + 0.35 * Math.sin(t * 13 + i * 1.9));
-        const g = ctx.createLinearGradient(0, base, 0, base - hh);
-        g.addColorStop(0, rgba('#ffe28a', 0.85 * fade));
-        g.addColorStop(0.45, rgba('#ff8a3a', 0.7 * fade));
-        g.addColorStop(1, rgba('#c0301a', 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(x - 8, base);
-        ctx.quadraticCurveTo(x - 4 + Math.sin(t * 10 + i) * 4, base - hh * 0.6, x + Math.sin(t * 12 + i * 2) * 5, base - hh);
-        ctx.quadraticCurveTo(x + 6, base - hh * 0.55, x + 8, base);
-        ctx.closePath();
-        ctx.fill();
-      }
-      const mid = (f.x0 + f.x1) / 2;
-      this.glow(ctx, mid, f.y0 + f.h * 0.6, (f.x1 - f.x0) * 0.45, '#ff7a2a', 0.18 * fade);
+      const base = f.y0 + f.h * 0.9;
+      const xs = f.x0 + 34;
+      const len = Math.max(1, f.x1 - xs);
+      // 两头收尖：火墙两端的火苗矮下去，不再像一排齐刷刷切出来的梳子
+      const env = (x) => Math.max(0, Math.min(1, (x - xs) / (len * 0.07), (f.x1 - x) / (len * 0.07)));
+      // 地上一条烧红的火床：横向拉长的柔光，没有硬边
+      const mid = (xs + f.x1) / 2;
+      ctx.save();
+      ctx.translate(mid, base);
+      ctx.scale(len / 2 / (f.h * 0.3), 1);
+      const bed = ctx.createRadialGradient(0, 0, 0, 0, 0, f.h * 0.3);
+      bed.addColorStop(0, rgba('#ffd27a', 0.5 * fade));
+      bed.addColorStop(0.45, rgba('#ff7a2a', 0.32 * fade));
+      bed.addColorStop(1, rgba('#c0301a', 0));
+      ctx.fillStyle = bed;
+      ctx.beginPath();
+      ctx.arc(0, 0, f.h * 0.3, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      // 两层火舌：后面一层高、暗红、宽；前面一层矮、亮黄、窄。间距带随机抖动，底部是圆的
+      const layers = [
+        { sp: 21, hk: 1.0, w: 12, c0: '#ffa040', a0: 0.5, c1: '#e0401a', a1: 0.38, c2: '#7a140a' },
+        { sp: 15, hk: 0.58, w: 7.5, c0: '#fff4c0', a0: 0.85, c1: '#ffb040', a1: 0.6, c2: '#ff5a1a' },
+      ];
+      layers.forEach((L, li) => {
+        const n = Math.ceil(len / L.sp);
+        for (let i = 0; i < n; i++) {
+          const x = xs + i * L.sp + (hash(i, 11 + li) - 0.5) * L.sp * 0.7;
+          const e = env(x);
+          if (e <= 0.02) continue;
+          const hh = f.h * L.hk * (0.55 + hash(i, 2 + li) * 0.5) * (0.68 + 0.32 * Math.sin(t * 13 + i * 1.9 + li * 2.3)) * (0.35 + 0.65 * e);
+          const ww = L.w * (0.8 + hash(i, 7 + li) * 0.45);
+          const sway = Math.sin(t * 9 + i * 1.3 + li) * ww * 0.5;
+          const g = ctx.createLinearGradient(0, base + ww * 0.3, 0, base - hh);
+          g.addColorStop(0, rgba(L.c0, L.a0 * fade));
+          g.addColorStop(0.45, rgba(L.c1, L.a1 * fade));
+          g.addColorStop(1, rgba(L.c2, 0));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(x - ww, base);
+          ctx.quadraticCurveTo(x - ww * 0.5 + sway * 0.4, base - hh * 0.55, x + sway, base - hh);
+          ctx.quadraticCurveTo(x + ww * 0.7 + sway * 0.3, base - hh * 0.5, x + ww, base);
+          ctx.quadraticCurveTo(x, base + ww * 0.55, x - ww, base);
+          ctx.fill();
+        }
+      });
+      this.glow(ctx, mid, f.y0 + f.h * 0.6, len * 0.45, '#ff7a2a', 0.16 * fade);
     },
     comet(ctx, f, k) {
       const p = k * k * 0.45 + k * 0.55;
