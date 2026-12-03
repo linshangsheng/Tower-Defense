@@ -2456,7 +2456,26 @@
       screenEl.style.setProperty('--hud-b', hb + 'px');
       root.style.setProperty('--hud-b', hb + 'px'); // 提示胶囊、精英提示挂在根节点下，也要用
     }
+    // 顶部居中的关卡提示别盖住两边的胶囊（右边的下一波预告、左边的任务）：
+    // 中间放得下就收窄，放不下就整条挪到胶囊下面
+    const W = screenEl.clientWidth;
+    let side = 0;
+    let low = 0;
+    for (const el of [hud.nextWave, hud.mission]) {
+      // 用排版尺寸（offset*），不受入场动画的缩放影响
+      if (!el || !el.isConnected || el.classList.contains('hidden') || !el.offsetWidth || el.offsetParent !== screenEl) continue;
+      side = Math.max(side, el === hud.nextWave ? W - el.offsetLeft : el.offsetLeft + el.offsetWidth);
+      low = Math.max(low, el.offsetTop + el.offsetHeight);
+    }
+    const room = W - 2 * (side + 12);
+    const key = room >= 420 ? 'w' + Math.round(Math.min(680, room)) : 'l' + Math.round(low);
+    if (key !== hudTipKey) {
+      hudTipKey = key;
+      root.style.setProperty('--tip-maxw', room >= 420 ? Math.round(Math.min(680, room)) + 'px' : 'min(680px, calc(100% - 32px))');
+      root.style.setProperty('--tip-top', room >= 420 || !side ? 'calc(var(--hud-b, 48px) + 8px)' : Math.round(low + 8) + 'px');
+    }
   }
+  let hudTipKey = '';
 
   UI.updateHud = function () {
     const b = hud.battle;
@@ -2515,6 +2534,7 @@
           }
           if (list.length > 5) hud.nextWave.append(h('span', { class: 'nw-more' }, '+' + (list.length - 5)));
         }
+        measureHudBottom(); // 预告胶囊换了宽度：关卡提示跟着让位
       }
     }
     if (hud.mission) {

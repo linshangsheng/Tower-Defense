@@ -721,14 +721,31 @@
     if (!small) {
       for (const [lx, p] of [[-s * 0.3, 0], [s * 0.3, Math.PI]]) {
         const sw = Math.sin(t * 8 + p) * s * 0.12;
-        for (const [c, w, d] of [[vine, 0.08, 0], [lightA(vine, 0.35, 0.5), 0.025, 0.02]]) {
+        const fx = lx + sw * 1.4;
+        // 藤蔓腿：贴着南瓜的一段粗（像从瓜底长出来的主藤），往下渐细，脚尖卷成一个小卷须
+        ctx.fillStyle = vine;
+        ctx.beginPath();
+        ctx.ellipse(lx * 0.5, -s * 0.42, s * 0.1, s * 0.07, 0, 0, TAU);
+        ctx.fill();
+        for (const [c, w, d] of [[vine, 0.15, 0], [vine, 0.11, 0], [lightA(vine, 0.35, 0.5), 0.035, 0.025]]) {
           ctx.strokeStyle = c;
           ctx.lineWidth = s * w;
           ctx.beginPath();
-          ctx.moveTo(lx * 0.5 + s * d, -s * 0.4);
-          ctx.quadraticCurveTo(lx + sw + s * d, -s * 0.2, lx + sw * 1.4 + s * d, hop - s * 0.02);
+          ctx.moveTo(lx * 0.5 + s * d, -s * 0.42);
+          if (w === 0.15) ctx.quadraticCurveTo(lx * 0.75 + sw * 0.5 + s * d, -s * 0.32, lx * 0.85 + sw * 0.8, -s * 0.2);
+          else ctx.quadraticCurveTo(lx + sw + s * d, -s * 0.2, fx + s * d, hop - s * 0.03);
           ctx.stroke();
         }
+        // 脚：一片贴地的小叶托 + 往前卷的卷须
+        ctx.fillStyle = deep(vine, 0.1);
+        ctx.beginPath();
+        ctx.ellipse(fx - s * 0.03, hop - s * 0.02, s * 0.11, s * 0.045, 0, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = lightA(vine, 0.2, 0.9);
+        ctx.lineWidth = s * 0.035;
+        ctx.beginPath();
+        ctx.arc(fx - s * 0.14, hop - s * 0.07, s * 0.05, 0.3, Math.PI * 1.6);
+        ctx.stroke();
         leaf(ctx, lx * 0.75 + sw * 0.5, -s * 0.28, s * 0.16, lx < 0 ? 3.6 : -0.5, '#3a7a2a');
       }
     }
