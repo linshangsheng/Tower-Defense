@@ -5127,6 +5127,13 @@
         ctx.restore();
       }
       this.fx = keep.length > 600 ? keep.slice(-600) : keep;
+      // Boss 标题卡显示期间，给界面层加一个标记：顶部的提示胶囊暂时淡出，不盖住标题卡（设计书 242）
+      const cardOn = !!(this.vfx && this.vfx.fx.some((c) => c.kind === 'bossCard' && c.age < c.life));
+      if (cardOn !== this._cardOn && typeof document !== 'undefined') {
+        this._cardOn = cardOn;
+        const ui = document.getElementById('ui');
+        if (ui) ui.classList.toggle('boss-card-on', cardOn);
+      }
     }
 
     laneAt(y) {

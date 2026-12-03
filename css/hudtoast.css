@@ -124,3 +124,10 @@
 #ui.large-text .toast.tip {
   font-size: var(--fs-headline);
 }
+
+/* Boss 标题卡显示期间，顶部的提示胶囊和精英提示暂时淡出（设计书 242） */
+#ui.boss-card-on .toast.tip,
+#ui.boss-card-on .elite-tip {
+  opacity: 0 !important;
+  transition: opacity 0.2s;
+}
