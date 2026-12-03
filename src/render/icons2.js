@@ -1707,6 +1707,23 @@
     };
   }
 
+  // 六把初始武器也画武器本身（设计书 274）：原来用的是早期的扁平小图标（一张弓、一根棍子），
+  // 和后来那些带光晕的进阶武器摆在同一个武器库里很不统一；现在和进阶武器同一套画法（同样的模型、同样按品质加光晕）
+  S.iconOverride = S.iconOverride || {};
+  for (const id of ['bow', 'crossbow', 'boomerang', 'staff', 'cannon', 'orb']) {
+    S.iconOverride[id] = (ctx) => {
+      const K = TD.creatures;
+      const w = TD.data.weapons && TD.data.weapons[id];
+      if (!K || !w) return;
+      const rc = TD.data.weaponRarity[w.rarity].color;
+      if (TD.art && TD.art.drawGlow) TD.art.drawGlow(ctx, 0, 0, 22, rc, 0.45);
+      ctx.save();
+      ctx.translate(-9, 0);
+      K.weapon(ctx, id, 22, undefined, { shieldHi: '#ffe08a' }, 0.6);
+      ctx.restore();
+    };
+  }
+
   // 终极技能「万箭天降」的图标（设计书 133）：冰蓝光晕里一支竖直的大箭，四周几支斜落的小箭和雪花
   S.moreIcons.skyfall = (ctx) => {
     if (TD.art && TD.art.drawGlow) TD.art.drawGlow(ctx, 0, 0, 24, '#7fd0ff', 0.55);

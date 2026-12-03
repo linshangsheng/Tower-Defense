@@ -3348,7 +3348,7 @@
     ctx.lineCap = 'round';
     const k = r / 20;
     ctx.scale(k, k);
-    const f = ICONS[id] || (S.moreIcons && S.moreIcons[id]) || ICONS.default;
+    const f = (S.iconOverride && S.iconOverride[id]) || ICONS[id] || (S.moreIcons && S.moreIcons[id]) || ICONS.default;
     f(ctx);
     ctx.restore();
   };
