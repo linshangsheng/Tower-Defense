@@ -3309,28 +3309,45 @@
         TD.icons.draw(ctx, 'coinbag', x + 6, y - def.size * 1.5 + Math.sin(this.t * 10 + m.id) * 3, 26, '#ffd23f', 1.7);
       }
       if (m.elite) {
-        // 精英怪：脚下一圈跳动的金光
+        // 精英怪：脚下一圈跳动的词缀色光环（贴着脚、内部柔光），名字标在血条上方
         ctx.save();
-        ctx.globalAlpha = 0.5 + Math.sin(this.t * 5 + m.id) * 0.15;
         const af = C.eliteAffixes[m.affix];
-        ctx.strokeStyle = af ? af.color : '#ffd23f';
-        ctx.lineWidth = 3;
+        const col = af ? af.color : '#ffd23f';
+        const pulse = Math.sin(this.t * 5 + m.id);
+        const rx = def.size * 1.05;
+        const ry = def.size * 0.36;
+        const fy = def.flying ? y + def.size * 0.45 : y + 2;
+        ctx.save();
+        ctx.translate(x, fy);
+        ctx.scale(1, ry / rx);
+        const g = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx);
+        g.addColorStop(0, TD.art.rgba(col, 0));
+        g.addColorStop(0.75, TD.art.rgba(col, 0.16 + pulse * 0.05));
+        g.addColorStop(1, TD.art.rgba(col, 0));
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.ellipse(x, y + def.size * 0.5, def.size * 0.95, def.size * 0.34, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 0.18;
-        ctx.fillStyle = af ? af.color : '#ffd23f';
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+        ctx.globalAlpha = 0.55 + pulse * 0.15;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(x, fy, rx * 0.9, ry * 0.9, 0, 0, Math.PI * 2);
+        ctx.stroke();
         if (af && this.crowd < 1) {
           ctx.globalAlpha = 0.95;
           ctx.font = 'bold 12px sans-serif';
           ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
           ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(0,0,0,0.75)';
           const lab = TD.i18n ? TD.i18n.t(af.name) : af.name;
-          ctx.strokeText(lab, x, y - def.size * 1.25);
-          ctx.fillStyle = af.color;
-          ctx.fillText(lab, x, y - def.size * 1.25);
+          const ly = y - def.size * DRAW_SCALE * 1.22 * (def.flying ? 1.7 : 2.0) - (m.eliteShield && m.shield > 0 ? 20 : 12);
+          ctx.strokeText(lab, x, ly);
+          ctx.fillStyle = col;
+          ctx.fillText(lab, x, ly);
         }
         ctx.restore();
       }
@@ -3551,17 +3568,32 @@
       // 精英护盾：一圈金色光罩 + 血条上方一条金色护盾条
       if (m.eliteShield && m.shield > 0) {
         ctx.save();
-        ctx.globalAlpha = 0.5 + Math.sin(this.t * 6 + m.id) * 0.12;
-        ctx.strokeStyle = '#ffd27a';
-        ctx.fillStyle = 'rgba(255, 210, 122, 0.12)';
-        ctx.lineWidth = 2.5;
+        // 气泡：中间通透、边缘发亮的金色光罩，左上一道高光；大小跟着放大后的精英怪身形走
+        const k = DRAW_SCALE * 1.22;
+        const br = def.size * k * 0.95;
+        const bcy = y - def.size * k * (def.flying ? 0.35 : 0.7);
+        const pul = 0.85 + Math.sin(this.t * 6 + m.id) * 0.15;
+        ctx.translate(x, bcy);
+        ctx.scale(1.22, 1);
+        const bg = ctx.createRadialGradient(0, 0, br * 0.55, 0, 0, br);
+        bg.addColorStop(0, 'rgba(255,210,122,0)');
+        bg.addColorStop(0.8, `rgba(255,210,122,${0.12 * pul})`);
+        bg.addColorStop(0.97, `rgba(255,226,160,${0.42 * pul})`);
+        bg.addColorStop(1, 'rgba(255,226,160,0)');
+        ctx.fillStyle = bg;
         ctx.beginPath();
-        ctx.ellipse(x, y - def.size * 0.7, def.size * 1.15, def.size * 1.35, 0, 0, Math.PI * 2);
+        ctx.arc(0, 0, br, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = 0.55 * pul;
+        ctx.strokeStyle = '#fff1c8';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, br * 0.8, Math.PI * 1.08, Math.PI * 1.42);
         ctx.stroke();
         ctx.restore();
         const sw = Math.max(26, def.size * 1.8);
-        const sby = y - def.size * DRAW_SCALE * (def.flying ? 1.7 : 2.0) - 14;
+        const sby = y - def.size * DRAW_SCALE * 1.22 * (def.flying ? 1.7 : 2.0) - 14;
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.fillRect(x - sw / 2 - 1, sby - 1, sw + 2, 5);
         ctx.fillStyle = '#ffd27a';
@@ -3570,7 +3602,7 @@
       // 血条（满血不显示，Boss 用顶部大血条）
       if ((!def.boss || def.towerOf) && m.hp < m.maxHp && (def.boss || this.crowdBars !== false)) {
         const w = Math.max(26, def.size * 1.8);
-        const by = y - def.size * DRAW_SCALE * (def.flying ? 1.7 : 2.0) - 8;
+        const by = y - def.size * DRAW_SCALE * (m.elite ? 1.22 : 1) * (def.flying ? 1.7 : 2.0) - 8;
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.fillRect(x - w / 2 - 1, by - 1, w + 2, 6);
         ctx.fillStyle = m.hp / m.maxHp > 0.5 ? '#6be06b' : m.hp / m.maxHp > 0.25 ? '#ffd23f' : '#ff5a4f';
