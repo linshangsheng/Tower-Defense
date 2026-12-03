@@ -1070,7 +1070,9 @@
       // 头盔的梗是 Kael（默认英雄）的口头禅，换了别的英雄就不说这几句
       const mine = TD.game && TD.game.save && TD.game.save.hero && TD.game.save.hero !== 'dang' ? pool.filter((x) => !x.includes('头盔')) : pool;
       const str = mine[Math.floor(Math.random() * mine.length)];
-      this.fx.push({ kind: 'text', x: C.heroX + 70, y: (b.heroY || 320) - 120, str, color: '#cfe8ff', size: 22, life: 2.4, age: -(delay || 0), vy: -10 });
+      // 台词气泡（设计书 267）：原来是一行描边白字直接飘在城墙上，看不出是谁说的；现在是一个从英雄头顶冒出来的小气泡，尾巴指向英雄
+      this.fx = this.fx.filter((f) => f.kind !== 'speech');
+      this.fx.push({ kind: 'speech', x: C.heroX + 26, y: (b.heroY || 320) - 78, str, life: 2.6, age: -(delay || 0) });
     }
     // 雇佣兵的台词（设计书 195）：到场 / 阵亡 / 晋升时冒一句，每个兵种每类一场只说一次
     mercSay(kind, u, dy) {
@@ -4990,6 +4992,46 @@
         const k = f.age / f.life;
         ctx.save();
         switch (f.kind) {
+          case 'speech': {
+            // 英雄台词气泡：弹出（0.18 秒放大回弹）→ 停留 → 最后 0.35 秒淡出并微微上浮；跟着英雄的高度走
+            const rm = this.reduceMotion();
+            const inK = Math.min(1, f.age / 0.18);
+            const pop = rm ? 1 : inK < 1 ? 0.6 + 0.4 * easeOut(inK) + Math.sin(inK * Math.PI) * 0.08 : 1;
+            const outK = Math.max(0, (f.age - f.life + 0.35) / 0.35);
+            ctx.globalAlpha = Math.min(1, f.age / 0.12) * (1 - outK);
+            const hy = this.battle && this.battle.heroY ? this.battle.heroY - 78 : f.y;
+            const ax = f.x;
+            const ay = Math.max(C.fieldTop + 52, hy) - (rm ? 0 : outK * 8);
+            ctx.font = `600 17px ${FLOAT.font}`;
+            const tw = ctx.measureText(f.str).width;
+            const pw = tw + 26;
+            const ph = 34;
+            ctx.translate(ax, ay);
+            ctx.scale(pop, pop);
+            // 气泡左下角对着英雄，尾巴从左下伸出
+            const bx = -10;
+            const by = -ph - 9;
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 2;
+            ctx.fillStyle = 'rgba(250,247,240,0.96)';
+            S.roundRect(ctx, bx, by, pw, ph, 12);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(bx + 12, by + ph - 1);
+            ctx.quadraticCurveTo(bx + 10, by + ph + 6, bx + 2, by + ph + 10);
+            ctx.quadraticCurveTo(bx + 16, by + ph + 6, bx + 24, by + ph - 1);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.fillStyle = '#2a2433';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(f.str, bx + 13, by + ph / 2 + 1);
+            break;
+          }
           case 'text': {
             if (f.ui) {
               // 提示飘字：淡入 → 上浮（ease-out）→ 淡出；减少动效时只淡入淡出
