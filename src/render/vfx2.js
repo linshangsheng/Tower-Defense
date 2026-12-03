@@ -108,26 +108,9 @@
     fireWall(ctx, f, k) {
       const head = f.x0 + (f.x1 - f.x0) * easeOut(k * 1.5);
       const fade = k > 0.7 ? (1 - k) / 0.3 : 1;
-      const t = f.age;
       ctx.globalCompositeOperation = 'lighter';
-      const n = Math.floor((head - f.x0) / 14);
-      for (let i = 0; i < n; i++) {
-        const x = f.x0 + i * 14;
-        const behind = (head - x) / (f.x1 - f.x0);
-        const hh = f.h * (0.5 + hash(i, 1) * 0.5) * (0.45 + 0.55 * Math.sin(t * 14 + i * 1.7) * 0.5 + 0.275) * Math.max(0.25, 1 - behind * 1.2);
-        const base = f.y0 + f.h * 0.92;
-        const g = ctx.createLinearGradient(0, base, 0, base - hh);
-        g.addColorStop(0, rgba('#ffe28a', 0.85 * fade));
-        g.addColorStop(0.45, rgba('#ff8a3a', 0.7 * fade));
-        g.addColorStop(1, rgba('#c0301a', 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(x - 8, base);
-        ctx.quadraticCurveTo(x - 4 + Math.sin(t * 10 + i) * 4, base - hh * 0.6, x + Math.sin(t * 12 + i * 2) * 5, base - hh);
-        ctx.quadraticCurveTo(x + 6, base - hh * 0.55, x + 8, base);
-        ctx.closePath();
-        ctx.fill();
-      }
+      // 推进中的火墙：火头最高，越往后（离火头越远）越矮
+      if (head - f.x0 > 30) this.flameRow(ctx, f.x0, head + 12, f.y0 + f.h * 0.9, f.h, f.age, fade, (x) => Math.max(0.3, 1 - ((head - x) / (f.x1 - f.x0)) * 1.2));
       this.glow(ctx, head, f.y0 + f.h * 0.6, f.h * 1.3, '#ff9a4a', 0.85 * fade);
       this.glow(ctx, head, f.y0 + f.h * 0.6, f.h * 0.6, '#fff0c0', 0.8 * fade);
     },

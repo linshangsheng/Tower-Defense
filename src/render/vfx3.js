@@ -226,6 +226,52 @@
   };
 
   // ---------------- 绘制 ----------------
+  // 一排火舌（烈焰之墙、燃烧瓶、龙息共用）：地上一条横向拉长的柔光火床 + 两层火舌（后层高、暗红、宽，前层矮、亮黄、窄），
+  // 间距带随机抖动、底部是圆的、两头 7% 的长度里逐渐矮下去。hk(x) 可选：再按位置乘一个高度系数（推进中的火墙越往后越矮）
+  V.flameRow = function (ctx, xs, xe, base, h, t, fade, hk) {
+    const len = Math.max(1, xe - xs);
+    const env = (x) => Math.max(0, Math.min(1, (x - xs) / (len * 0.07), (xe - x) / (len * 0.07)));
+    const mid = (xs + xe) / 2;
+    ctx.save();
+    ctx.translate(mid, base);
+    ctx.scale(len / 2 / (h * 0.3), 1);
+    const bed = ctx.createRadialGradient(0, 0, 0, 0, 0, h * 0.3);
+    bed.addColorStop(0, rgba('#ffd27a', 0.5 * fade));
+    bed.addColorStop(0.45, rgba('#ff7a2a', 0.32 * fade));
+    bed.addColorStop(1, rgba('#c0301a', 0));
+    ctx.fillStyle = bed;
+    ctx.beginPath();
+    ctx.arc(0, 0, h * 0.3, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    const layers = [
+      { sp: 21, hk: 1.0, w: 12, c0: '#ffa040', a0: 0.5, c1: '#e0401a', a1: 0.38, c2: '#7a140a' },
+      { sp: 15, hk: 0.58, w: 7.5, c0: '#fff4c0', a0: 0.85, c1: '#ffb040', a1: 0.6, c2: '#ff5a1a' },
+    ];
+    layers.forEach((L, li) => {
+      const n = Math.ceil(len / L.sp);
+      for (let i = 0; i < n; i++) {
+        const x = xs + i * L.sp + (hash(i, 11 + li) - 0.5) * L.sp * 0.7;
+        const e = env(x) * (hk ? hk(x) : 1);
+        if (e <= 0.02) continue;
+        const hh = h * L.hk * (0.55 + hash(i, 2 + li) * 0.5) * (0.68 + 0.32 * Math.sin(t * 13 + i * 1.9 + li * 2.3)) * (0.35 + 0.65 * e);
+        const ww = L.w * (0.8 + hash(i, 7 + li) * 0.45);
+        const sway = Math.sin(t * 9 + i * 1.3 + li) * ww * 0.5;
+        const g = ctx.createLinearGradient(0, base + ww * 0.3, 0, base - hh);
+        g.addColorStop(0, rgba(L.c0, L.a0 * fade));
+        g.addColorStop(0.45, rgba(L.c1, L.a1 * fade));
+        g.addColorStop(1, rgba(L.c2, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x - ww, base);
+        ctx.quadraticCurveTo(x - ww * 0.5 + sway * 0.4, base - hh * 0.55, x + sway, base - hh);
+        ctx.quadraticCurveTo(x + ww * 0.7 + sway * 0.3, base - hh * 0.5, x + ww, base);
+        ctx.quadraticCurveTo(x, base + ww * 0.55, x - ww, base);
+        ctx.fill();
+      }
+    });
+  };
+
   const DRAW = {
     lance(ctx, f, k) {
       const head = f.x0 + (f.x1 - f.x0) * easeOut(k / 0.2);
@@ -311,55 +357,10 @@
     flameLane(ctx, f, k) {
       const rest = f.life - f.age;
       const fade = Math.min(1, f.age / 0.25) * (rest < 0.5 ? Math.max(0, rest / 0.5) : 1);
-      const t = f.age;
       ctx.globalCompositeOperation = 'lighter';
-      const base = f.y0 + f.h * 0.9;
       const xs = f.x0 + 34;
-      const len = Math.max(1, f.x1 - xs);
-      // 两头收尖：火墙两端的火苗矮下去，不再像一排齐刷刷切出来的梳子
-      const env = (x) => Math.max(0, Math.min(1, (x - xs) / (len * 0.07), (f.x1 - x) / (len * 0.07)));
-      // 地上一条烧红的火床：横向拉长的柔光，没有硬边
-      const mid = (xs + f.x1) / 2;
-      ctx.save();
-      ctx.translate(mid, base);
-      ctx.scale(len / 2 / (f.h * 0.3), 1);
-      const bed = ctx.createRadialGradient(0, 0, 0, 0, 0, f.h * 0.3);
-      bed.addColorStop(0, rgba('#ffd27a', 0.5 * fade));
-      bed.addColorStop(0.45, rgba('#ff7a2a', 0.32 * fade));
-      bed.addColorStop(1, rgba('#c0301a', 0));
-      ctx.fillStyle = bed;
-      ctx.beginPath();
-      ctx.arc(0, 0, f.h * 0.3, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-      // 两层火舌：后面一层高、暗红、宽；前面一层矮、亮黄、窄。间距带随机抖动，底部是圆的
-      const layers = [
-        { sp: 21, hk: 1.0, w: 12, c0: '#ffa040', a0: 0.5, c1: '#e0401a', a1: 0.38, c2: '#7a140a' },
-        { sp: 15, hk: 0.58, w: 7.5, c0: '#fff4c0', a0: 0.85, c1: '#ffb040', a1: 0.6, c2: '#ff5a1a' },
-      ];
-      layers.forEach((L, li) => {
-        const n = Math.ceil(len / L.sp);
-        for (let i = 0; i < n; i++) {
-          const x = xs + i * L.sp + (hash(i, 11 + li) - 0.5) * L.sp * 0.7;
-          const e = env(x);
-          if (e <= 0.02) continue;
-          const hh = f.h * L.hk * (0.55 + hash(i, 2 + li) * 0.5) * (0.68 + 0.32 * Math.sin(t * 13 + i * 1.9 + li * 2.3)) * (0.35 + 0.65 * e);
-          const ww = L.w * (0.8 + hash(i, 7 + li) * 0.45);
-          const sway = Math.sin(t * 9 + i * 1.3 + li) * ww * 0.5;
-          const g = ctx.createLinearGradient(0, base + ww * 0.3, 0, base - hh);
-          g.addColorStop(0, rgba(L.c0, L.a0 * fade));
-          g.addColorStop(0.45, rgba(L.c1, L.a1 * fade));
-          g.addColorStop(1, rgba(L.c2, 0));
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.moveTo(x - ww, base);
-          ctx.quadraticCurveTo(x - ww * 0.5 + sway * 0.4, base - hh * 0.55, x + sway, base - hh);
-          ctx.quadraticCurveTo(x + ww * 0.7 + sway * 0.3, base - hh * 0.5, x + ww, base);
-          ctx.quadraticCurveTo(x, base + ww * 0.55, x - ww, base);
-          ctx.fill();
-        }
-      });
-      this.glow(ctx, mid, f.y0 + f.h * 0.6, len * 0.45, '#ff7a2a', 0.16 * fade);
+      this.flameRow(ctx, xs, f.x1, f.y0 + f.h * 0.9, f.h, f.age, fade, null);
+      this.glow(ctx, (xs + f.x1) / 2, f.y0 + f.h * 0.6, (f.x1 - xs) * 0.45, '#ff7a2a', 0.16 * fade);
     },
     comet(ctx, f, k) {
       const p = k * k * 0.45 + k * 0.55;

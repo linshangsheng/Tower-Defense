@@ -2590,6 +2590,7 @@
     }
     b.items.forEach((it, i) => {
       const btn = hud.itemBtns[i];
+      if (!btn) return;
       btn.classList.toggle('used', it.left <= 0);
       btn.classList.toggle('cooling', it.left > 0 && it.cd > 0);
       const stock = btn.querySelector('.item-stock');
