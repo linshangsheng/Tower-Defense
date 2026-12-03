@@ -7,9 +7,8 @@
   // 减少动效是否生效（设计书 240）：玩家在设置里选过就按设置；没选过就跟随系统的"减少动态效果"偏好
   // 手机紧凑模式（界面层带 compact）：顶栏更高，画布上贴近顶部的东西要让开（设计书 243）
   TD.compactHud = function () {
-    if (typeof document === 'undefined') return false;
-    const ui = document.getElementById('ui');
-    return !!(ui && ui.classList.contains('compact'));
+    // 顶栏比普通模式高（手机紧凑模式、大字号）：按界面层量出的顶栏底边判断（设计书 252）
+    return (TD.hudBottom || 0) > 66;
   };
   TD.reduceMotionOn = function () {
     const st = TD.game && TD.game.save && TD.game.save.settings;
@@ -4223,7 +4222,7 @@
       const ctx = this.ctx;
       const x = cx - w / 2;
       // 手机紧凑模式的顶栏更高（到 y≈90），血条挪到顶栏下面（设计书 243）
-      const y = TD.compactHud() ? C.fieldTop + 2 : C.fieldTop - 26;
+      const y = Math.max(C.fieldTop - 26, (TD.hudBottom || 0) + 8);
       ctx.save();
       // 深色玻璃底 + 发光的血条（设计书 54.5）
       const frame = ctx.createLinearGradient(0, y - 6, 0, y + 20);

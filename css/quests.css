@@ -108,7 +108,7 @@
 .mission-chip.done .mc-prog { color: #fff; }
 .mission-chip.failed { opacity: 0.55; }
 .mission-chip.failed .mc-prog { color: #ff8a80; }
-.compact .mission-chip { top: 96px; font-size: 12px; } /* 紧凑模式的顶栏到 y≈90（设计书 243） */
+.compact .mission-chip { font-size: 12px; }
 
 /* 下一波预告（设计书 201） */
 .next-wave {
@@ -138,7 +138,7 @@
 .next-wave .nw-item.boss .nw-count { color: #ff6b5e; font-weight: 800; letter-spacing: 0.04em; }
 .next-wave .nw-item.boss .nw-portrait { filter: drop-shadow(0 0 4px rgba(255, 90, 80, 0.9)); }
 .next-wave .nw-more { opacity: 0.7; }
-.compact .next-wave { top: 96px; }
+
 @keyframes nw-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .rm .next-wave { animation: none; }
 
@@ -191,6 +191,13 @@
 .build-badges .bb.perfect.hot { color: #ffd23f; box-shadow: 0 0 10px rgba(255, 210, 63, 0.45); }
 .build-badges .bb.set { color: #3a1d00; background: linear-gradient(160deg, rgba(255, 207, 107, 0.95), rgba(229, 138, 31, 0.95)); }
 .build-badges .bb.pact { color: #fff; background: rgba(120, 50, 200, 0.85); }
-.compact .build-badges { top: 134px; }
-.compact .build-badges.no-mission { top: 96px; }
+
+
 .rm .build-badges .bb { animation: none; }
+
+/* 顶部浮动标签排在顶栏实际底边之下（设计书 252）：--hud-b 由 ui.js 量出来；没量到时用原来的位置 */
+.battle-hud .mission-chip { top: calc(var(--hud-b, 50px) + 8px); }
+.battle-hud .next-wave { top: calc(var(--hud-b, 50px) + 8px); }
+.battle-hud .build-badges { top: calc(var(--hud-b, 50px) + 42px); }
+.battle-hud .build-badges.no-mission { top: calc(var(--hud-b, 50px) + 8px); }
+.compact .battle-hud .build-badges, .battle-hud.compact .build-badges { top: calc(var(--hud-b, 50px) + 44px); }

@@ -2444,9 +2444,23 @@
     el.textContent = text;
   }
 
+  // 顶栏的实际底边（舞台坐标，设计书 252）：手机紧凑模式、大字号时顶栏会变高，顶部的任务标签、构筑徽章、
+  // 下一波预告和画布上的 Boss 血条都排在它下面。偶尔量一次（读 offsetHeight 会触发排版）
+  let hudMeasureN = 0;
+  function measureHudBottom() {
+    const top = screenEl && screenEl.querySelector('.hud-top');
+    if (!top) return;
+    const hb = Math.round(top.offsetTop + top.offsetHeight);
+    if (hb > 0 && hb !== TD.hudBottom) {
+      TD.hudBottom = hb;
+      screenEl.style.setProperty('--hud-b', hb + 'px');
+    }
+  }
+
   UI.updateHud = function () {
     const b = hud.battle;
     if (!b || !screenEl || !screenEl.classList.contains('battle-hud')) return;
+    if (hudMeasureN++ % 30 === 0) measureHudBottom();
     const ratio = b.wall.hp / b.wall.max;
     hud.wallFill.style.width = ratio * 100 + '%';
     hud.wallFill.className = 'wall-fill' + (ratio < 0.3 ? ' low' : ratio < 0.6 ? ' mid' : '');
