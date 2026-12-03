@@ -196,7 +196,7 @@
     const first = TI.isFirstRun(game.save);
     const prog = TI.progress(game.save);
     const gift = TD.modes && TD.modes.loginPending(game.save);
-    const rm = !!(game.save.settings && game.save.settings.reduceMotion);
+    const rm = !!(TD.reduceMotionOn && TD.reduceMotionOn());
     let idx = 0;
     const enter = () => ({ '--i': String(idx++) });
     const chev = () => {
@@ -538,7 +538,7 @@
           [
             ['off', '关'],
             ['on', '开'],
-          ].map(([v, t]) => h('option', { value: v, selected: (s.reduceMotion ? 'on' : 'off') === v ? true : null }, t))
+          ].map(([v, t]) => h('option', { value: v, selected: (TD.reduceMotionOn() ? 'on' : 'off') === v ? true : null }, t))
         )
       ),
       h(
@@ -2431,7 +2431,7 @@
     );
     root.appendChild(screenEl);
     UI.updateHud();
-    root.classList.toggle('rm', !!(game.save && game.save.settings && game.save.settings.reduceMotion)); // 减少动效：提示只淡入淡出（css/hudtoast.css）
+    root.classList.toggle('rm', !!(TD.reduceMotionOn && TD.reduceMotionOn())); // 减少动效：提示只淡入淡出（css/hudtoast.css）
     if (battle.level.tip) UI.toast(battle.level.tip, 'tip');
   };
 
@@ -2780,7 +2780,7 @@
   // ================= 结算（设计书 200：苹果 HIG 取向的重做） =================
   // 层级：大结果（星星）→ 本场数据四张卡 → 奖励（滚动计数）→ 最划算的升级 → 通知（最多 3 条，其余折叠）；底部一个主按钮
   const icoEl = (name, size) => (TD.icons && TD.icons.svg(name, size)) || h('span', null);
-  const reduceMotionOn = () => !!(game && game.save && game.save.settings && game.save.settings.reduceMotion);
+  const reduceMotionOn = () => !!(TD.reduceMotionOn && TD.reduceMotionOn());
 
   // 数字滚动计数：减少动效时直接给最终值
   function countUp(el, target, delayMs) {

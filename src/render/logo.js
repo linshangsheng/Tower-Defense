@@ -549,7 +549,7 @@
     let t = 0;
     try {
       const sv = TD.game && TD.game.save;
-      if (sv && sv.settings && sv.settings.reduceMotion) t = 3.4;
+      if (TD.reduceMotionOn ? TD.reduceMotionOn() : sv && sv.settings && sv.settings.reduceMotion) t = 3.4;
       else if (sv && TD.titleinfo && !TD.titleinfo.isFirstRun(sv)) t = 1.3;
     } catch (e) {
       t = 0;

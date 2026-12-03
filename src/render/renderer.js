@@ -4,6 +4,17 @@
 
   const C = TD.config;
   const S = TD.sprites;
+  // 减少动效是否生效（设计书 240）：玩家在设置里选过就按设置；没选过就跟随系统的"减少动态效果"偏好
+  TD.reduceMotionOn = function () {
+    const st = TD.game && TD.game.save && TD.game.save.settings;
+    if (st && st.reduceMotion === true) return true;
+    if (st && st.reduceMotion === false) return false;
+    try {
+      return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (e) {
+      return false;
+    }
+  };
   const DRAW_SCALE = 1.25; // 怪物绘制放大倍数（不影响判定）
   // 战场提示文字的统一样式（苹果 HIG 字阶 17 / 20 / 24，半粗，1px 暗描边，上浮 + ease-out 淡出）。
   // 连击、晋升、集结、战意等飘字、横幅都从这里取字号，别在别处硬编码。
@@ -1064,7 +1075,7 @@
       this.text(x, y, str, color, FLOAT.size[tier] || FLOAT.size.md, life || 1, false, true);
     }
     reduceMotion() {
-      return !!(TD.game && TD.game.save && TD.game.save.settings && TD.game.save.settings.reduceMotion);
+      return TD.reduceMotionOn();
     }
     text(x, y, str, color, size, life, crit, ui) {
       if (typeof str !== 'string' || !str) return; // 事件没带文字（比如事件名被两个功能共用）时别抛异常，直接不画
@@ -1279,7 +1290,7 @@
           this.shake = Math.max(this.shake, 18);
           // 击杀 Boss 的慢镜头（设计书 156）：约 0.9 秒、0.3 倍速；妖塔里 Boss 很多不触发，开了"减少动效"也不触发
           const bm = this.battle && this.battle.mode;
-          if (TD.game && !(bm && bm.kind === 'tower') && !(TD.game.save && TD.game.save.settings && TD.game.save.settings.reduceMotion) && !m.def.bossPart) TD.game.slowUntil = (typeof performance !== 'undefined' ? performance.now() : 0) + 900;
+          if (TD.game && !(bm && bm.kind === 'tower') && !TD.reduceMotionOn() && !m.def.bossPart) TD.game.slowUntil = (typeof performance !== 'undefined' ? performance.now() : 0) + 900;
           // Boss 倒下：全屏一闪、四散的彩色火花、一团大光（设计书 96）
           this.fx.push({ kind: 'flash', color: '#fff2d0', life: 0.35, age: 0 });
           this.vfx.fx.push({ kind: 'flare', x: m.x, y: dy, r: Math.min(900, m.def.size * 6), color: '#ffe28a', life: 0.5, age: 0 });
@@ -1411,7 +1422,7 @@
       const qp = TD.quality ? TD.quality.params() : { fx: 1, lit: 1 };
       if (this.fireworks) this.updateFireworks(dt);
       ctx.save();
-      const reduceMotion = !!(TD.game && TD.game.save && TD.game.save.settings && TD.game.save.settings.reduceMotion);
+      const reduceMotion = TD.reduceMotionOn();
       if (TD.art) TD.art.opts.reduceMotion = reduceMotion; // 减少动效（设计书 155）：不震屏，也不画环境里飘动的小东西
       if (reduceMotion) this.shake = 0;
       if (this.shake > 0.2) {
@@ -5068,7 +5079,8 @@
           }
           case 'flash':
             if (f !== flashTop) break;
-            ctx.globalAlpha = (1 - k) * 0.5;
+            // 减少动效（光敏感的玩家）：全屏闪光只剩四分之一的强度
+            ctx.globalAlpha = (1 - k) * 0.5 * (this.reduceMotion() ? 0.25 : 1);
             ctx.fillStyle = f.color;
             ctx.fillRect(0, 0, C.width, C.height);
             break;
