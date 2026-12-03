@@ -33,7 +33,7 @@
     accent: '#ffb340', // 强调色，只给 Boss 波次的细线
   };
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-  const CHEAP_FX = { spark: 1, rock: 1, glow: 1, poof: 1, spirit: 1, scorch: 1 };
+  const CHEAP_FX = { spark: 1, rock: 1, glow: 1, poof: 1, spirit: 1, scorch: 1, deathPop: 1 };
   const OUTLINE_C = '#3b2a1e';
 
   class Renderer {
@@ -1282,6 +1282,8 @@
         this._deathN = 0;
       }
       const crowdDeath = ++this._deathN > 6 && !m.def.boss;
+      // 消散（设计书 250）：用最后一帧的贴图放大、变亮、淡出 0.2 秒，而不是当帧直接消失。同一帧死太多的不做
+      if (!crowdDeath && m._lit && m._lit.litCache && !this.crowd && !(this.battle && this.battle.level.dark)) this.fx.push({ kind: 'deathPop', c: m._lit.litCache, x: m.x, y: m._ly, life: 0.2, age: 0 });
       if (this.scene && !this.scene.none) {
         // 化作一团光点慢慢升起（设计书 54.5）
         const n = m.def.boss ? 30 : crowdDeath ? 2 : 7;
@@ -3428,6 +3430,9 @@
             }
             holder.litFrame = frame;
           }
+          // 死亡消散用（设计书 250）：记下这只怪最后一次用的光影缓存和画的位置
+          m._lit = holder;
+          m._ly = ly;
           if (this.crowd && !def.boss) {
             // 妖王（towerOf）不裁：它们又高又大，裁剪框只有 3 倍尺寸，会被切成带直边的方块（设计书 245）
             // 妖塔里同屏几百只：只贴精灵画布中间有内容的那一块（约一半面积），再按人数缩小一点（设计书 74.5）
@@ -5095,6 +5100,17 @@
             ctx.globalCompositeOperation = 'lighter';
             ctx.fillStyle = g;
             ctx.fillRect(sx - 140, C.fieldTop - 30, 280, C.fieldBottom - C.fieldTop + 60);
+            break;
+          }
+          case 'deathPop': {
+            const c = f.c;
+            if (!c || !c.canvas) break;
+            const sc = 1 + 0.22 * k;
+            ctx.globalAlpha = (1 - k) * 0.85;
+            ctx.drawImage(c.canvas, f.x - c.ox * sc, f.y - c.oy * sc, c.w * sc, c.h * sc);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = (1 - k) * 0.4;
+            ctx.drawImage(c.canvas, f.x - c.ox * sc, f.y - c.oy * sc, c.w * sc, c.h * sc);
             break;
           }
           case 'flash':
