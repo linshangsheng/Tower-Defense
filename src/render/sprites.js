@@ -3751,4 +3751,47 @@
     S.monster(ctx, type, px / 2, y, s, 0.3, {});
     return c;
   };
+
+  // 撑满格子的头像（图鉴用，设计书 265）：固定比例画出来的小怪在格子里大小悬殊——史莱姆、兔子只占一小块，长条的狼又顶到边。
+  // 先在一张大的临时画布上按固定比例画一遍、量出实际不透明像素的范围，再按"最长边占格子 84%"重新矢量绘制、居中（不放大位图，不发糊）
+  const fitCache = {};
+  S.portraitFit = function (type, size) {
+    const px = size || 64;
+    const def = TD.data.monsters[type];
+    if (!def || def.boss || type === 'abyssDragon' || typeof document === 'undefined') return S.portrait(type, size);
+    const s0 = px * 0.3;
+    let box = fitCache[type + '|' + px];
+    if (!box) {
+      const M = Math.ceil(px * 3);
+      const mc = document.createElement('canvas');
+      mc.width = mc.height = M;
+      const mx = mc.getContext('2d');
+      const ox = M / 2;
+      const oy = M * 0.7;
+      S.monster(mx, type, ox, oy, s0, 0.3, {});
+      let d;
+      try {
+        d = mx.getImageData(0, 0, M, M).data;
+      } catch (e) {
+        return S.portrait(type, size);
+      }
+      let x0 = M, y0 = M, x1 = -1, y1 = -1;
+      for (let yy = 0; yy < M; yy++) {
+        for (let xx = 0; xx < M; xx++) {
+          if (d[(yy * M + xx) * 4 + 3] > 60) {
+            if (xx < x0) x0 = xx;
+            if (xx > x1) x1 = xx;
+            if (yy < y0) y0 = yy;
+            if (yy > y1) y1 = yy;
+          }
+        }
+      }
+      if (x1 < 0) return S.portrait(type, size);
+      box = fitCache[type + '|' + px] = { ox, oy, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+    }
+    const k = Math.min((px * 0.84) / box.w, (px * 0.84) / box.h, 1.9);
+    const { c, ctx } = hdCanvas(px);
+    S.monster(ctx, type, px / 2 + k * (box.ox - box.cx), px / 2 + k * (box.oy - box.cy), s0 * k, 0.3, {});
+    return c;
+  };
 })((globalThis.TD = globalThis.TD || {}));

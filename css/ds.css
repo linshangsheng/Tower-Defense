@@ -185,7 +185,8 @@ button,
 }
 .modal {
   border-radius: var(--r-xl);
-  background: var(--mat-thick);
+  /* 弹窗和粘底操作栏用同一种近乎不透明的底色（设计书 265）：底栏不透出滚动内容，也不会比弹窗深一截、显出一条方角的色带 */
+  background: rgba(24, 27, 39, 0.95);
   -webkit-backdrop-filter: blur(32px) saturate(1.5);
   backdrop-filter: blur(32px) saturate(1.5);
   border: 0.5px solid rgba(255, 255, 255, 0.14);
@@ -523,7 +524,7 @@ button,
   position: sticky;
   bottom: 0;
   z-index: 5;
-  background: rgb(22, 25, 37);
+  background: rgba(24, 27, 39, 0.97);
   -webkit-backdrop-filter: blur(24px) saturate(1.5);
   backdrop-filter: blur(24px) saturate(1.5);
   border: none;

@@ -475,7 +475,7 @@
     const cardOf = (it) => {
       const { def, type: t } = it;
       let img;
-      if (it.known) img = TD.sprites.portrait(t, 64);
+      if (it.known) img = (TD.sprites.portraitFit || TD.sprites.portrait)(t, 64);
       else {
         img = document.createElement('canvas');
         img.width = img.height = 64;
