@@ -3032,22 +3032,70 @@
 
     // 城墙的脸（设计书 1.4）：暗处发光的一双小眼睛，越破越难过
     drawWallFace(ratio, x0, top, bottom) {
+      // 重新建模（设计书 266）：原来是贴在石墙上的一张发光平面笑脸，跟写实的条石不搭。
+      // 现在是石头上凿出来的：两个凹进去的眼窝（暗色 + 上沿阴影、下沿受光），窝里亮着一点暖光的眼珠，偶尔眨一下、慢慢左右看；
+      // 嘴是刻在石面上的一道槽（暗线 + 下面一条细亮边），不再发光。墙越破，眼珠越红、眼窝越大越歪。
       const ctx = this.ctx;
       const ex = x0 + 30;
       const ey = (top + bottom) / 2 + 40;
-      const eyeC = ratio > 0.4 ? '#ffe7a8' : '#ff9a7a';
-      TD.art.drawGlow(ctx, ex, ey + 2, 26, eyeC, 0.35);
-      S.ellipse(ctx, ex - 9, ey, 3, ratio > 0.7 ? 4 : 3, eyeC);
-      S.ellipse(ctx, ex + 9, ey, 3, ratio > 0.7 ? 4 : 3, eyeC);
-      ctx.strokeStyle = eyeC;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      if (ratio > 0.7) ctx.arc(ex, ey + 8, 6, 0.2, Math.PI - 0.2);
-      else if (ratio > 0.4) {
-        ctx.moveTo(ex - 6, ey + 11);
-        ctx.lineTo(ex + 6, ey + 11);
-      } else ctx.arc(ex, ey + 15, 6, Math.PI + 0.3, -0.3);
-      ctx.stroke();
+      const hurt = ratio <= 0.4;
+      const eyeC = hurt ? '#ff9a7a' : '#ffe7a8';
+      const t = this.t || 0;
+      const rm = this.reduceMotion && this.reduceMotion();
+      // 眨眼：每 4.3 秒左右一次，0.14 秒
+      const bp = (t + 1.7) % 4.3;
+      const blink = rm ? 1 : bp < 0.14 ? Math.abs(bp / 0.07 - 1) : 1;
+      const look = rm ? 0 : Math.sin(t * 0.45) * 1.2;
+      TD.art.drawGlow(ctx, ex, ey + 1, 20, eyeC, hurt ? 0.22 : 0.16);
+      for (const dx of [-9, 9]) {
+        const sx = ex + dx;
+        const rw = hurt ? 5.2 : 4.6;
+        const rh = (ratio > 0.7 ? 5.4 : 4.6) + (hurt && dx > 0 ? 0.8 : 0);
+        // 眼窝：暗、上沿更暗（石头挡光）、下沿一条亮边
+        const g = ctx.createLinearGradient(sx, ey - rh, sx, ey + rh);
+        g.addColorStop(0, 'rgba(12,10,8,0.95)');
+        g.addColorStop(1, 'rgba(40,34,28,0.85)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(sx, ey, rw, rh, hurt ? dx * 0.012 : 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,240,215,0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(sx, ey, rw + 0.6, rh + 0.6, 0, 0.25, Math.PI - 0.25);
+        ctx.stroke();
+        // 眼珠：中心更亮的一点暖光
+        const px = sx + look;
+        const py = ey + 0.6;
+        const pr = 2.4;
+        const ph = pr * (ratio > 0.7 ? 1.25 : 1) * blink;
+        if (ph > 0.3) {
+          const pg = ctx.createRadialGradient(px - 0.5, py - 0.6, 0, px, py, pr * 1.4);
+          pg.addColorStop(0, '#fffbe9');
+          pg.addColorStop(0.45, eyeC);
+          pg.addColorStop(1, TD.art.rgba(eyeC, 0));
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.ellipse(px, py, pr * 1.4, ph * 1.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // 嘴：刻出来的槽（暗线在上，亮边在下错开 1px）
+      const groove = (off, col, w) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = w;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (ratio > 0.7) ctx.arc(ex, ey + 8 + off, 6.5, 0.25, Math.PI - 0.25);
+        else if (!hurt) {
+          ctx.moveTo(ex - 6, ey + 12 + off);
+          ctx.quadraticCurveTo(ex, ey + 11 + off, ex + 6, ey + 12.5 + off);
+        } else ctx.arc(ex, ey + 17 + off, 6.5, Math.PI + 0.35, -0.35);
+        ctx.stroke();
+      };
+      groove(1, 'rgba(255,240,215,0.22)', 1.4);
+      groove(0, 'rgba(18,14,10,0.85)', 2.2);
+      ctx.lineCap = 'butt';
     }
 
     // 坍塌（设计书 61.6）：从中间向两头，一段一段塌下去，扬起尘土，墙脚留下一堆碎石
@@ -5229,9 +5277,28 @@
             ctx.font = `300 34px ${FLOAT.font}`;
             if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
             ctx.textAlign = 'center';
-            ctx.shadowColor = 'rgba(8,12,24,0.7)';
+            // 文字后面一团很柔的椭圆暗影（边缘完全透明、不成带）：亮色关卡（云端、雪原）和密集怪群前，细体白字也能读清（设计书 266）
+            {
+              const tw = ctx.measureText(f.str).width;
+              const cx = C.width / 2;
+              const cy = by + dy - 11;
+              const rx = tw / 2 + 90;
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.scale(1, 46 / rx);
+              const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+              g.addColorStop(0, 'rgba(10,12,28,0.42)');
+              g.addColorStop(0.55, 'rgba(10,12,28,0.26)');
+              g.addColorStop(1, 'rgba(10,12,28,0)');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(0, 0, rx, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+            ctx.shadowColor = 'rgba(8,12,24,0.8)';
             ctx.shadowBlur = 10;
-            ctx.fillStyle = 'rgba(255,255,255,0.96)';
+            ctx.fillStyle = 'rgba(255,255,255,0.97)';
             ctx.fillText(f.str, C.width / 2, by + dy);
             ctx.shadowBlur = 0;
             if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
