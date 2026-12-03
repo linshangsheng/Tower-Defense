@@ -4016,31 +4016,82 @@
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.angle);
-        if (p.kind === 'bolt') {
-          ctx.fillStyle = '#5b3c2a';
-          ctx.fillRect(-12, -1.5, 18, 3);
-          ctx.fillStyle = p.tint ? S.lighten(p.tint, 0.35) : '#cfd6de';
+        // 箭 / 弩箭重新建模（设计书 270）：原来是一根线 + 三角形箭头 + 一个方块尾羽；
+        // 现在：木杆带一条受光细线；倒钩钢箭头，上亮下暗、中间一道脊；尾部两片弯弯的羽毛（品质色），羽毛末端一个箭尾槽
+        const steel = p.tint ? S.lighten(p.tint, 0.35) : '#cfd6de';
+        const isBolt = p.kind === 'bolt';
+        const L = isBolt ? 13 : 20; // 杆往后伸多长
+        const H = isBolt ? 6 : 8; // 箭头根部的位置
+        const tip = isBolt ? 12.5 : 16;
+        // 木杆
+        ctx.lineCap = 'butt';
+        ctx.strokeStyle = p.crit ? '#e0a92a' : isBolt ? '#5b3c2a' : '#8a5a3c';
+        ctx.lineWidth = p.crit ? 3.2 : isBolt ? 3 : 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-L, 0);
+        ctx.lineTo(H + 1, 0);
+        ctx.stroke();
+        ctx.strokeStyle = p.crit ? 'rgba(255,240,170,0.9)' : 'rgba(225,180,130,0.75)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-L + 3, -0.7);
+        ctx.lineTo(H, -0.7);
+        ctx.stroke();
+        // 箭头：倒钩形，竖直渐变（上亮下暗）+ 中脊
+        const hg = ctx.createLinearGradient(0, -4.5, 0, 4.5);
+        hg.addColorStop(0, S.lighten(steel, 0.45));
+        hg.addColorStop(0.5, steel);
+        hg.addColorStop(1, S.darken(steel, 0.35));
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.moveTo(tip, 0);
+        ctx.lineTo(H - 1, -4.4);
+        ctx.lineTo(H + 1.2, -1.3);
+        ctx.lineTo(H - 1.5, -1.3);
+        ctx.lineTo(H - 1.5, 1.3);
+        ctx.lineTo(H + 1.2, 1.3);
+        ctx.lineTo(H - 1, 4.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(H + 0.5, 0);
+        ctx.lineTo(tip - 1.2, 0);
+        ctx.stroke();
+        // 尾羽：上下两片
+        const fc = p.tint || '#e04848';
+        const fl = isBolt ? 6 : 9; // 羽长
+        const fw = isBolt ? 3.6 : 4.6; // 羽宽
+        const fx0 = -L + 1.5;
+        for (const sgn of [-1, 1]) {
+          const fg = ctx.createLinearGradient(fx0, 0, fx0, sgn * fw);
+          fg.addColorStop(0, S.darken(fc, 0.2));
+          fg.addColorStop(1, S.lighten(fc, 0.25));
+          ctx.fillStyle = fg;
           ctx.beginPath();
-          ctx.moveTo(6, -4);
-          ctx.lineTo(12, 0);
-          ctx.lineTo(6, 4);
+          ctx.moveTo(fx0 + fl, sgn * 1);
+          if (isBolt) {
+            ctx.lineTo(fx0 + 1, sgn * fw);
+            ctx.lineTo(fx0 - 0.5, sgn * fw);
+            ctx.lineTo(fx0, sgn * 1);
+          } else {
+            ctx.quadraticCurveTo(fx0 + fl * 0.45, sgn * (fw + 0.6), fx0 - 1, sgn * fw);
+            ctx.lineTo(fx0 + 1.2, sgn * 1);
+          }
+          ctx.closePath();
           ctx.fill();
-        } else {
-          ctx.strokeStyle = p.crit ? '#ffd23f' : '#8a5a3c';
-          ctx.lineWidth = p.crit ? 3.5 : 2.5;
+          // 羽轴的细亮线
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 0.6;
           ctx.beginPath();
-          ctx.moveTo(-18, 0);
-          ctx.lineTo(8, 0);
+          ctx.moveTo(fx0 + fl - 1, sgn * 1.4);
+          ctx.lineTo(fx0 + 0.5, sgn * (fw - 0.8));
           ctx.stroke();
-          ctx.fillStyle = p.tint ? S.lighten(p.tint, 0.35) : '#cfd6de';
-          ctx.beginPath();
-          ctx.moveTo(8, -4);
-          ctx.lineTo(15, 0);
-          ctx.lineTo(8, 4);
-          ctx.fill();
-          ctx.fillStyle = p.tint || '#e04848';
-          ctx.fillRect(-20, -3, 6, 6);
         }
+        // 箭尾槽
+        ctx.fillStyle = '#e8dcc4';
+        ctx.fillRect(-L - 1.6, -1.4, 2, 2.8);
         ctx.restore();
       }
     }
