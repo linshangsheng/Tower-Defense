@@ -482,9 +482,9 @@
         const y = ry();
         const w = 26 + r() * 62;
         // 雪堆：背光一侧一抹蓝影，受光面一团白，顶上一道亮——全部柔边
-        softEll(x - w * 0.14, y + w * 0.14, w * 1.0, w * 0.3, '#4a6a9c', 0.3);
-        softEll(x + w * 0.06, y - w * 0.02, w * 0.9, w * 0.27, '#ffffff', 0.55, 0.6);
-        softEll(x + w * 0.2, y - w * 0.1, w * 0.45, w * 0.11, '#ffffff', 0.6);
+        softEll(x - w * 0.14, y + w * 0.14, w * 1.0, w * 0.3, '#4a6a9c', 0.26, 0.3);
+        softEll(x + w * 0.06, y - w * 0.02, w * 0.95, w * 0.28, '#ffffff', 0.42, 0.3);
+        softEll(x + w * 0.2, y - w * 0.1, w * 0.45, w * 0.11, '#ffffff', 0.45, 0.3);
       }
       for (let k = 0; k < 7; k++) {
         const x = rx();

@@ -3175,7 +3175,14 @@
         const fade = Math.min(1, (e.until - b.time) * 2);
         ctx.save();
         ctx.globalAlpha = 0.4 * fade;
-        ctx.fillStyle = e.type === 'freeze' ? '#cdeeff' : e.type === 'poison' ? '#6fd36a' : e.type === 'lava' ? '#ff7a3d' : '#8fd8ff';
+        // 车道效果的底色（设计书 238）：原来是一块硬边长方形，改成上下边缘羽化的渐变带
+        const lc = e.type === 'freeze' ? '#cdeeff' : e.type === 'poison' ? '#6fd36a' : e.type === 'lava' ? '#ff7a3d' : '#8fd8ff';
+        const lg = ctx.createLinearGradient(0, y0, 0, y0 + h);
+        lg.addColorStop(0, TD.art.rgba(lc, 0));
+        lg.addColorStop(0.28, TD.art.rgba(lc, 1));
+        lg.addColorStop(0.72, TD.art.rgba(lc, 1));
+        lg.addColorStop(1, TD.art.rgba(lc, 0));
+        ctx.fillStyle = lg;
         ctx.fillRect(C.wallX, y0, C.width - C.wallX, h);
         if (e.type === 'poison') {
           ctx.globalAlpha = 0.6 * fade;
