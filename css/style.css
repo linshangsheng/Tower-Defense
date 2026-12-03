@@ -2768,8 +2768,12 @@ select option {
   font-size: 100px;
   letter-spacing: 10px;
   color: transparent;
-  background: linear-gradient(100deg, #b8772a 0%, #f6c65a 30%, #fff6d6 42%, #f6c65a 54%, #b8772a 100%);
-  background-size: 300% 100%;
+  /* 两层（设计书 269）：上层是斜扫过去的高光；下层是竖直的金属金——顶边亮、中线以下压暗、底边一条反光，字才有厚度 */
+  background:
+    linear-gradient(100deg, rgba(255, 246, 214, 0) 30%, rgba(255, 250, 230, 0.9) 42%, rgba(255, 246, 214, 0) 54%),
+    linear-gradient(180deg, #fff1b8 0%, #f8d06a 22%, #eab048 48%, #b8772a 52%, #d08f36 78%, #f3c766 92%, #9a5f22 100%);
+  background-size: 300% 100%, 100% 100%;
+  background-repeat: no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-stroke: 0;
@@ -2780,11 +2784,11 @@ select option {
 @keyframes titleSweep {
   0%,
   55% {
-    background-position: 100% 0;
+    background-position: 100% 0, 0 0;
   }
   85%,
   100% {
-    background-position: 0% 0;
+    background-position: 0% 0, 0 0;
   }
 }
 .title-sub {
