@@ -741,6 +741,7 @@
   // 把一个画怪物的函数包成"先画到临时画布，用 color 混合染色，再按原形状裁剪"
   let tintA = null;
   let tintB = null;
+  const TINT_KEEP = 0.3;
   function tinted(fn, color, size) {
     return function (ctx, sz, t, opts) {
       if (typeof document === 'undefined') return fn(ctx, sz, t, opts);
@@ -780,6 +781,11 @@
       a.globalCompositeOperation = 'color';
       a.fillStyle = color;
       a.fillRect(0, 0, W, H);
+      // 把原画按一小部分叠回去：整只怪不再是同一个色相的一坨，熔岩裂缝、眼睛、石头和金属保留一点自己的颜色
+      a.globalCompositeOperation = 'source-over';
+      a.globalAlpha = TINT_KEEP;
+      a.drawImage(tintB, 0, 0, W, H, 0, 0, W, H);
+      a.globalAlpha = 1;
       a.globalCompositeOperation = 'destination-in';
       a.drawImage(tintB, 0, 0, W, H, 0, 0, W, H);
       a.globalCompositeOperation = 'source-over';

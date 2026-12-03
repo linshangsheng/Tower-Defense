@@ -419,16 +419,30 @@
       const col = deep(base, far ? 0.6 : 0.3);
       ctx.strokeStyle = col;
       ctx.lineCap = 'round';
-      ctx.lineWidth = s * 0.14;
+      ctx.lineWidth = s * 0.18;
       ctx.beginPath();
       ctx.moveTo(0, -s * 0.85);
       ctx.lineTo(kx, -s * 0.45);
       ctx.stroke();
-      ctx.lineWidth = s * 0.1;
+      ctx.lineWidth = s * 0.13;
       ctx.beginPath();
       ctx.moveTo(kx, -s * 0.45);
       ctx.lineTo(fx, -s * 0.05);
       ctx.stroke();
+      // 膝盖一个圆关节 + 迎光一侧的细亮边，腿有了体积
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(kx, -s * 0.45, s * 0.085, 0, TAU);
+      ctx.fill();
+      if (!far) {
+        ctx.strokeStyle = 'rgba(190,170,230,0.28)';
+        ctx.lineWidth = s * 0.03;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.05, -s * 0.83);
+        ctx.lineTo(kx - s * 0.06, -s * 0.47);
+        ctx.lineTo(fx - s * 0.05, -s * 0.1);
+        ctx.stroke();
+      }
       ctx.strokeStyle = far ? 'rgba(120,100,150,0.3)' : 'rgba(170,140,210,0.5)';
       ctx.lineWidth = Math.max(0.6, s * 0.035);
       ctx.beginPath();
@@ -493,8 +507,9 @@
     for (let i = 0; i <= N; i++) {
       const u = i / N;
       const x = -s * 0.3 + u * s * 1.47;
-      const y = -s * 1.6 - u * s * 0.02 + Math.sin(t * 7 - u * 5 + sd) * s * 0.11 * u;
-      const hw = s * (0.08 - u * 0.035);
+      // 跑起来往后扬，末端略往下坠；波浪从脖子往末端传，越往后摆得越大
+      const y = -s * 1.6 - u * s * 0.1 + u * u * s * 0.26 + Math.sin(t * 7 - u * 5 + sd) * s * 0.15 * u;
+      const hw = s * (0.09 - u * 0.04) * (1 + Math.sin(t * 7 - u * 5 + sd + 1.2) * 0.18 * u);
       top.push([x, y - hw]);
       bot.push([x, y + hw]);
     }
