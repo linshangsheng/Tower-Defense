@@ -1236,47 +1236,285 @@
     const chapterColor = (lv) => D.chapterOf(lv).theme.accent;
     let t0 = null;
     let raf = 0;
+    // 小镇街景（设计书 282）：原来是平涂的三角屋顶 + 米色方块 + 黄色小方窗，城堡被第四栋房子挡住一半。
+    // 现在：远处山丘上一座淡淡的城堡（隔着空气、颜色很浅，在两排房子后面当远景）；石子路 + 路沿；每排房前一片草地；
+    // 房子是木筋墙小屋：灰泥墙 + 深色木梁、石头墙基、章节色的鱼鳞瓦屋顶（屋檐下有阴影）、烟囱、亮着暖光的十字窗 + 花箱、拱门、墙角的灌木。
+    // 还没搬来邻居的房子：颜色灰暗，窗户钉着木板。
+    let sceneCv = null;
+    const scene = () => {
+      if (sceneCv) return sceneCv;
+      const R = cv.width / W;
+      sceneCv = document.createElement('canvas');
+      sceneCv.width = cv.width;
+      sceneCv.height = cv.height;
+      const g = sceneCv.getContext('2d');
+      g.scale(R, R);
+      paintTown(g);
+      return sceneCv;
+    };
+    const mix = (hex, amt) => {
+      const n = parseInt(hex.slice(1, 7), 16);
+      const f = (v) => Math.max(0, Math.min(255, Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt))));
+      return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join('');
+    };
+    const gray = (hex, k) => {
+      const n = parseInt(hex.slice(1, 7), 16);
+      const r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255;
+      const l = r * 0.3 + gg * 0.59 + b * 0.11;
+      return '#' + [r, gg, b].map((v) => Math.round(v + (l - v) * k).toString(16).padStart(2, '0')).join('');
+    };
+    const RR = (g, x, y, w, hh, r) => TD.sprites.roundRect(g, x, y, w, hh, r);
+    const paintTown = (g) => {
+      // 天空
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#a9d9f5');
+      sky.addColorStop(0.45, '#d9ecf3');
+      sky.addColorStop(1, '#fbeed6');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, W, H);
+      // 远山两层
+      const hill = (yb, amp, col, ph) => {
+        g.fillStyle = col;
+        g.beginPath();
+        g.moveTo(0, H);
+        for (let x = 0; x <= W; x += 20) g.lineTo(x, yb - Math.sin(x * 0.006 + ph) * amp - Math.sin(x * 0.017 + ph * 2) * amp * 0.35);
+        g.lineTo(W, H);
+        g.closePath();
+        g.fill();
+      };
+      hill(70, 16, '#c4dbe4', 0.4);
+      // 远处的城堡（很淡）：主楼 + 两座尖塔 + 小旗
+      g.save();
+      g.globalAlpha = 0.55;
+      const cx = 548;
+      const cy = 60;
+      g.fillStyle = '#b6aedb';
+      g.fillRect(cx - 46, cy - 18, 92, 30);
+      for (let k = -46; k < 46; k += 10) g.fillRect(cx + k, cy - 23, 6, 6);
+      for (const [tx, tw, th] of [[-40, 16, 46], [24, 16, 46], [-9, 18, 62]]) {
+        g.fillStyle = '#a99fd2';
+        g.fillRect(cx + tx, cy - th + 12, tw, th);
+        g.fillStyle = '#8d80c4';
+        g.beginPath();
+        g.moveTo(cx + tx - 3, cy - th + 13);
+        g.lineTo(cx + tx + tw / 2, cy - th - 12);
+        g.lineTo(cx + tx + tw + 3, cy - th + 13);
+        g.fill();
+        g.strokeStyle = '#8d80c4';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(cx + tx + tw / 2, cy - th - 12);
+        g.lineTo(cx + tx + tw / 2, cy - th - 22);
+        g.stroke();
+        g.fillStyle = '#e88a8a';
+        g.beginPath();
+        g.moveTo(cx + tx + tw / 2, cy - th - 22);
+        g.lineTo(cx + tx + tw / 2 + 8, cy - th - 19);
+        g.lineTo(cx + tx + tw / 2, cy - th - 16);
+        g.fill();
+      }
+      g.restore();
+      hill(96, 12, '#b9d6b0', 1.7);
+      // 每排：房前草地 + 石子路
+      for (const ry of [175, 360]) {
+        const gy0 = ry - 52;
+        const gg = g.createLinearGradient(0, gy0, 0, ry + 15);
+        gg.addColorStop(0, '#9fc77a');
+        gg.addColorStop(1, '#7fae5c');
+        g.fillStyle = gg;
+        g.fillRect(0, gy0, W, ry + 15 - gy0);
+        // 草丛的小点
+        g.fillStyle = 'rgba(60,110,40,0.35)';
+        for (let k = 0; k < 70; k++) {
+          const x = (k * 137.5) % W;
+          const yy = gy0 + 6 + ((k * 53) % (ry + 8 - gy0));
+          g.fillRect(x, yy, 1.4, 3);
+        }
+        // 路
+        const r0 = ry + 15;
+        const rg = g.createLinearGradient(0, r0, 0, r0 + 26);
+        rg.addColorStop(0, '#e6d5b0');
+        rg.addColorStop(1, '#cdb88e');
+        g.fillStyle = rg;
+        g.fillRect(0, r0, W, 26);
+        // 石子
+        for (let row = 0; row < 3; row++) {
+          for (let k = 0; k < 64; k++) {
+            const x = k * 15.5 + (row % 2) * 7.5 + ((k * 7) % 3);
+            const yy = r0 + 3 + row * 7.6;
+            const tone = (k * 31 + row * 17) % 5;
+            g.fillStyle = ['#d8c49b', '#cdb68a', '#e2d0aa', '#c8b083', '#d4bf95'][tone];
+            RR(g, x, yy, 12, 5.6, 2.6);
+            g.fill();
+          }
+        }
+        // 路沿
+        g.fillStyle = '#a99472';
+        g.fillRect(0, r0, W, 2.5);
+        g.fillStyle = 'rgba(255,255,255,0.35)';
+        g.fillRect(0, r0 + 2.5, W, 1);
+      }
+      // 房子
+      T.forEach((f, i) => {
+        const { x, y } = slot(i);
+        const on = friends[i];
+        const accent = chapterColor(f.level);
+        const roofC = on ? accent : gray(accent, 0.85);
+        const left = x - 50;
+        const top = y - 120;
+        const bottom = y - 40;
+        // 烟囱（左右交替）
+        const chx = i % 2 ? x + 26 : x - 38;
+        g.fillStyle = on ? '#9a6a52' : '#8f8a84';
+        g.fillRect(chx, y - 162, 12, 30);
+        g.fillStyle = on ? '#6e4636' : '#6f6a66';
+        g.fillRect(chx - 2, y - 165, 16, 5);
+        // 墙
+        const wg = g.createLinearGradient(0, top, 0, bottom);
+        wg.addColorStop(0, on ? '#fff6e2' : '#e4ded4');
+        wg.addColorStop(1, on ? '#efdcb8' : '#cfc8bc');
+        g.fillStyle = wg;
+        g.fillRect(left, top, 100, 80);
+        // 木梁：两侧立柱、一道横梁、两道斜撑
+        const beam = on ? '#7a5034' : '#857d74';
+        g.fillStyle = beam;
+        g.fillRect(left, top, 5, 80);
+        g.fillRect(left + 95, top, 5, 80);
+        g.fillRect(left, top + 30, 100, 4);
+        g.strokeStyle = beam;
+        g.lineWidth = 3.5;
+        g.beginPath();
+        g.moveTo(left + 5, top + 34);
+        g.lineTo(left + 22, top + 62);
+        g.moveTo(left + 95, top + 34);
+        g.lineTo(left + 78, top + 62);
+        g.stroke();
+        // 石头墙基
+        for (let k = 0; k < 7; k++) {
+          g.fillStyle = (k + i) % 2 ? '#a7a39b' : '#b8b3aa';
+          RR(g, left + k * 14.3, bottom - 10, 13.6, 10, 2);
+          g.fill();
+        }
+        g.strokeStyle = 'rgba(70,50,35,0.7)';
+        g.lineWidth = 1.5;
+        g.strokeRect(left, top, 100, 80);
+        // 屋檐下的阴影
+        const sh = g.createLinearGradient(0, top, 0, top + 12);
+        sh.addColorStop(0, 'rgba(60,35,20,0.35)');
+        sh.addColorStop(1, 'rgba(60,35,20,0)');
+        g.fillStyle = sh;
+        g.fillRect(left, top, 100, 12);
+        // 屋顶：章节色、上浅下深，鱼鳞瓦
+        const roof = () => {
+          g.beginPath();
+          g.moveTo(x - 62, y - 116);
+          g.lineTo(x, y - 162);
+          g.lineTo(x + 62, y - 116);
+          g.closePath();
+        };
+        const rgd = g.createLinearGradient(0, y - 162, 0, y - 116);
+        rgd.addColorStop(0, mix(roofC, 0.25));
+        rgd.addColorStop(1, mix(roofC, -0.25));
+        roof();
+        g.fillStyle = rgd;
+        g.fill();
+        g.save();
+        roof();
+        g.clip();
+        g.strokeStyle = 'rgba(0,0,0,0.16)';
+        g.lineWidth = 1;
+        for (let row = 0; row < 6; row++) {
+          const yy = y - 150 + row * 7;
+          g.beginPath();
+          for (let xx = x - 64 + (row % 2) * 5; xx < x + 64; xx += 10) {
+            g.moveTo(xx, yy);
+            g.arc(xx + 5, yy, 5, Math.PI, 0, true);
+          }
+          g.stroke();
+        }
+        g.restore();
+        roof();
+        g.strokeStyle = mix(roofC, -0.5);
+        g.lineWidth = 1.6;
+        g.stroke();
+        g.fillStyle = mix(roofC, -0.45);
+        g.fillRect(x - 62, y - 117, 124, 3);
+        // 窗：木框、暖光玻璃（或钉木板）、十字窗棂、花箱
+        const wx = x - 12;
+        const wy = y - 100;
+        g.fillStyle = on ? '#6e4630' : '#7d766e';
+        g.fillRect(wx - 3, wy - 3, 30, 26);
+        if (on) {
+          const gl = g.createRadialGradient(x, wy + 10, 2, x, wy + 10, 18);
+          gl.addColorStop(0, '#fff1b8');
+          gl.addColorStop(1, '#f2b84a');
+          g.fillStyle = gl;
+        } else g.fillStyle = '#5c5a58';
+        g.fillRect(wx, wy, 24, 20);
+        g.fillStyle = on ? '#6e4630' : '#7d766e';
+        g.fillRect(x - 1, wy, 2, 20);
+        g.fillRect(wx, wy + 9, 24, 2);
+        if (on) {
+          g.fillStyle = 'rgba(255,255,255,0.5)';
+          g.fillRect(wx + 2, wy + 2, 3, 6);
+          // 花箱
+          g.fillStyle = '#8a5a3a';
+          g.fillRect(wx - 4, wy + 22, 32, 5);
+          for (let k = 0; k < 5; k++) {
+            g.fillStyle = ['#ff7a8a', '#ffd25a', '#ff9ad0', '#ffffff', '#ff7a5a'][(k + i) % 5];
+            g.beginPath();
+            g.arc(wx - 1 + k * 6.6, wy + 21, 2.4, 0, Math.PI * 2);
+            g.fill();
+          }
+        } else {
+          g.strokeStyle = '#9a8f80';
+          g.lineWidth = 3.5;
+          g.beginPath();
+          g.moveTo(wx - 4, wy + 2);
+          g.lineTo(wx + 28, wy + 17);
+          g.moveTo(wx - 4, wy + 17);
+          g.lineTo(wx + 28, wy + 3);
+          g.stroke();
+        }
+        // 拱门（在右边，邻居站在中间）
+        const dx = x + 22;
+        g.fillStyle = on ? '#8a5634' : '#7a736b';
+        g.beginPath();
+        g.moveTo(dx, bottom - 10);
+        g.lineTo(dx, y - 66);
+        g.arc(dx + 9, y - 66, 9, Math.PI, 0);
+        g.lineTo(dx + 18, bottom - 10);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(40,25,15,0.6)';
+        g.lineWidth = 1.2;
+        g.stroke();
+        g.fillStyle = '#e8c070';
+        g.beginPath();
+        g.arc(dx + 14, y - 56, 1.4, 0, Math.PI * 2);
+        g.fill();
+        // 墙角的灌木
+        for (const [bx, sz] of [[left - 2, 1], [left + 100, 0.85]]) {
+          const bg = g.createRadialGradient(bx - 3, bottom - 8, 1, bx, bottom - 4, 12 * sz);
+          bg.addColorStop(0, on ? '#8fd06a' : '#a8b09a');
+          bg.addColorStop(1, on ? '#4f8a3a' : '#7a8270');
+          g.fillStyle = bg;
+          for (const [ox, oy, r] of [[-6, 0, 7], [2, -4, 8], [8, 1, 6]]) {
+            g.beginPath();
+            g.arc(bx + ox * sz, bottom - 2 + oy * sz, r * sz, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      });
+    };
     const draw = (ts) => {
       if (!cv.isConnected) return cancelAnimationFrame(raf);
       if (t0 === null) t0 = ts;
       const t = (ts - t0) / 1000;
-      // 街道背景
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#bfe8ff');
-      sky.addColorStop(1, '#fff3dc');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#c9b8e6';
-      TD.sprites.roundRect(ctx, 420, 20, 120, 60, 8);
-      ctx.fill();
-      for (const tx of [420, 470, 520]) {
-        ctx.fillStyle = '#9a86c6';
-        ctx.beginPath();
-        ctx.moveTo(tx - 6, 22);
-        ctx.lineTo(tx + 10, -2);
-        ctx.lineTo(tx + 26, 22);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#e8d6b0';
-      ctx.fillRect(0, 190, W, 26);
-      ctx.fillRect(0, 375, W, 26);
+      // 街景（天空、远处的城堡、街道、房子）不会动，画一次缓存起来（设计书 282）；每帧只贴图，再画会动的邻居
+      ctx.drawImage(scene(), 0, 0, W, H);
       T.forEach((f, i) => {
         const { x, y } = slot(i);
-        // 房子
-        ctx.fillStyle = friends[i] ? '#fff8e8' : '#e6e0d6';
-        TD.sprites.roundRect(ctx, x - 50, y - 120, 100, 80, 6);
-        ctx.fill();
-        ctx.strokeStyle = '#8a6a4a';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = friends[i] ? chapterColor(f.level) : '#bdb5a8';
-        ctx.beginPath();
-        ctx.moveTo(x - 60, y - 118);
-        ctx.lineTo(x, y - 160);
-        ctx.lineTo(x + 60, y - 118);
-        ctx.fill();
-        ctx.fillStyle = friends[i] ? '#ffe28a' : '#cfc8bc';
-        ctx.fillRect(x - 12, y - 100, 24, 20);
         if (friends[i]) {
           const def = D.monsters[f.boss];
           TD.sprites.monster(ctx, f.boss, x, y - 6, def.size * 0.55, t + i, { seed: i });
