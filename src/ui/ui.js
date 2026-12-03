@@ -991,13 +991,42 @@
     const path = h('canvas', { class: 'map-path', width: Math.round(C.width * pk), height: Math.round(C.height * pk), style: { width: C.width + 'px', height: C.height + 'px' } });
     const pctx = path.getContext('2d');
     pctx.scale(pk, pk);
-    pctx.strokeStyle = 'rgba(255,248,220,0.9)';
-    pctx.lineWidth = 14;
-    pctx.setLineDash([2, 22]);
-    pctx.lineCap = 'round';
-    pctx.beginPath();
-    NODE_POS.forEach(([x, y], i) => (i ? pctx.lineTo(x, y) : pctx.moveTo(x, y)));
-    pctx.stroke();
+    // 一段一段画小圆点（设计书 268）：原来一条虚线从节点中心连到中心，圆点会压在节点的边上；
+    // 现在每段只在两个节点的边缘之间均匀排点，走过的路亮、还没走到的路暗一些
+    const nodeR = (i) => {
+      const t = D.levels[ch.levels[i]] && D.levels[ch.levels[i]].type;
+      return (t === 'boss' || t === 'miniboss' ? 45 : 37) + 9;
+    };
+    // 节点上方的名字标签（.node-name，在节点框顶上 30px）：落在标签里的圆点不画，不压字
+    pctx.font = '600 13px system-ui, sans-serif';
+    const labels = ch.levels.slice(0, NODE_POS.length).map((n, i) => {
+      const lvl = D.levels[n];
+      const w = Math.min(170, pctx.measureText(`${n}. ${(lvl && (lvl.shortName || lvl.name)) || ''}`).width + 18);
+      const top = NODE_POS[i][1] - (nodeR(i) - 9) - 30;
+      return { x0: NODE_POS[i][0] - w / 2 - 8, x1: NODE_POS[i][0] + w / 2 + 8, y0: top - 8, y1: top + 24 + 8 };
+    });
+    const underLabel = (x, y) => labels.some((l) => x > l.x0 && x < l.x1 && y > l.y0 && y < l.y1);
+    for (let i = 0; i + 1 < ch.levels.length && i + 1 < NODE_POS.length; i++) {
+      const [ax, ay] = NODE_POS[i];
+      const [bx, by] = NODE_POS[i + 1];
+      const len = Math.hypot(bx - ax, by - ay);
+      const r0 = nodeR(i);
+      const r1 = nodeR(i + 1);
+      const span = len - r0 - r1;
+      if (span <= 4) continue;
+      const n = Math.max(1, Math.round(span / 24) + 1);
+      const walked = P.levelRecord(s, ch.levels[i]).clears > 0;
+      pctx.fillStyle = walked ? 'rgba(255,248,220,0.92)' : 'rgba(255,248,220,0.38)';
+      for (let k = 0; k < n; k++) {
+        const d = r0 + (n === 1 ? span / 2 : (span * k) / (n - 1));
+        const px = ax + ((bx - ax) * d) / len;
+        const py = ay + ((by - ay) * d) / len;
+        if (underLabel(px, py)) continue;
+        pctx.beginPath();
+        pctx.arc(px, py, walked ? 6.5 : 5.5, 0, Math.PI * 2);
+        pctx.fill();
+      }
+    }
 
     const totalStars = ch.levels.reduce((a, n) => a + P.levelRecord(s, n).stars, 0);
     const lastLevel = ch.levels[ch.levels.length - 1];
