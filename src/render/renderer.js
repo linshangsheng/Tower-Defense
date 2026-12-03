@@ -1253,13 +1253,20 @@
 
     onDeath(e) {
       const m = e.m;
+      // 同一帧大量死亡（天罚、陨石、暴风雪一下清场，设计书 239）：几十个加色光晕叠在一起会把整屏加到饱和、什么都看不见。
+      // 同一帧前 6 只照常，之后的不再加大光晕，升起的光点也减到 2 个
+      if (this._deathT !== this.t) {
+        this._deathT = this.t;
+        this._deathN = 0;
+      }
+      const crowdDeath = ++this._deathN > 6 && !m.def.boss;
       if (this.scene && !this.scene.none) {
         // 化作一团光点慢慢升起（设计书 54.5）
-        const n = m.def.boss ? 30 : 7;
+        const n = m.def.boss ? 30 : crowdDeath ? 2 : 7;
         for (let i = 0; i < n; i++) {
           this.fx.push({ kind: 'spirit', x: m.x + (Math.random() - 0.5) * m.def.size, y: m.y + m.yOffset - m.def.size * (m.def.hitH === undefined ? 0.6 : m.def.hitH), vx: (Math.random() - 0.5) * 50, vy: -40 - Math.random() * 70, r: 6 + Math.random() * 8, color: this.scene.palette.mote, life: 0.8 + Math.random() * 0.6, age: 0 });
         }
-        this.fx.push({ kind: 'glow', x: m.x, y: m.y + m.yOffset - m.def.size * (m.def.hitH === undefined ? 0.6 : m.def.hitH), r: m.def.size * 2.6, color: this.scene.palette.rim, life: 0.3, age: 0, soft: true });
+        if (!crowdDeath) this.fx.push({ kind: 'glow', x: m.x, y: m.y + m.yOffset - m.def.size * (m.def.hitH === undefined ? 0.6 : m.def.hitH), r: m.def.size * 2.6, color: this.scene.palette.rim, life: 0.3, age: 0, soft: true });
       }
       this.burst(m.x, m.y + m.yOffset - m.def.size * (m.def.hitH === undefined ? 0.5 : m.def.hitH), '#ffe28a', m.def.boss ? 40 : 10, m.def.boss ? 320 : 160);
       // 按章节主题多溅一点"这个地方的东西"（叶子 / 沙尘 / 冰晶 / 火星 …）
@@ -3174,7 +3181,7 @@
         const y0 = C.fieldTop + e.lane * h;
         const fade = Math.min(1, (e.until - b.time) * 2);
         ctx.save();
-        ctx.globalAlpha = 0.4 * fade;
+        ctx.globalAlpha = 0.3 * fade;
         // 车道效果的底色（设计书 238）：原来是一块硬边长方形，改成上下边缘羽化的渐变带
         const lc = e.type === 'freeze' ? '#cdeeff' : e.type === 'poison' ? '#6fd36a' : e.type === 'lava' ? '#ff7a3d' : '#8fd8ff';
         const lg = ctx.createLinearGradient(0, y0, 0, y0 + h);
@@ -4302,7 +4309,7 @@
         S.ellipse(ctx, x < 0 ? x + C.width : x, y, blizzard ? 2.5 : 2, blizzard ? 2.5 : 2, '#fff');
       }
       if (blizzard) {
-        ctx.globalAlpha = 0.18;
+        ctx.globalAlpha = 0.12; // 暴风雪时全场所有车道都结冰，白幕再厚就看不见怪了（设计书 239）
         ctx.fillRect(0, 0, C.width, C.height);
       }
       ctx.restore();
@@ -4790,6 +4797,18 @@
       // 怪物很多时特效太多会拖慢画面：每帧最多画 120 个小特效（火花、碎石、光晕、烟）和 24 个飘字，多出来的只计时不画（设计书 74.5）
       let cheap = 0;
       let texts = 0;
+      // 全屏闪光不叠加（设计书 239）：一次清场会同时触发几十个（天罚对每只怪各劈一道雷、每道雷都闪一下），
+      // 几十层半透明叠起来就成了不透明，整屏什么都看不见。每帧只画最强的那一个
+      let flashTop = null;
+      let flashA = 0;
+      for (const f of this.fx) {
+        if (f.kind !== 'flash' || f.age + dt < 0 || f.age + dt > f.life) continue;
+        const a = 1 - (f.age + dt) / f.life;
+        if (a > flashA) {
+          flashA = a;
+          flashTop = f;
+        }
+      }
       for (const f of this.fx) {
         f.age += dt;
         if (f.age < 0) {
@@ -5048,6 +5067,7 @@
             break;
           }
           case 'flash':
+            if (f !== flashTop) break;
             ctx.globalAlpha = (1 - k) * 0.5;
             ctx.fillStyle = f.color;
             ctx.fillRect(0, 0, C.width, C.height);
