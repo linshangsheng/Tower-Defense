@@ -3133,8 +3133,12 @@
       ctx.save();
       // 冷光
       const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
-      g.addColorStop(0, `rgba(170,225,255,${0.1 * fade})`);
-      g.addColorStop(1, `rgba(200,240,255,${(freeze ? 0.4 : 0.26) * fade})`);
+      // 上下边缘羽化：原来顶上从 0 直接跳到 0.1、底下停在 0.26～0.4，车道冻住时是一块硬边的白板
+      const ia = (freeze ? 0.4 : 0.26) * fade;
+      g.addColorStop(0, 'rgba(170,225,255,0)');
+      g.addColorStop(0.3, `rgba(180,230,255,${ia * 0.45})`);
+      g.addColorStop(0.75, `rgba(200,240,255,${ia})`);
+      g.addColorStop(1, 'rgba(200,240,255,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x0, y0, x1 - x0, h);
       // 冰面上的裂纹高光

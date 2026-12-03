@@ -628,11 +628,18 @@
         }
         case 'laneFlash': {
           ctx.globalCompositeOperation = 'lighter';
-          const g = ctx.createLinearGradient(f.x0, 0, f.x1, 0);
-          g.addColorStop(0, rgba(f.color, 0.55 * a));
-          g.addColorStop(1, rgba(f.color, 0.1 * a));
+          // 上下边缘羽化（竖向渐变），从城墙往外由亮到暗（分 8 段降透明度）：原来是一块硬边的亮长方形
+          const g = ctx.createLinearGradient(0, f.y0, 0, f.y0 + f.h);
+          g.addColorStop(0, rgba(f.color, 0));
+          g.addColorStop(0.3, rgba(f.color, 1));
+          g.addColorStop(0.72, rgba(f.color, 1));
+          g.addColorStop(1, rgba(f.color, 0));
           ctx.fillStyle = g;
-          ctx.fillRect(f.x0, f.y0, f.x1 - f.x0, f.h);
+          const seg = (f.x1 - f.x0) / 8;
+          for (let i = 0; i < 8; i++) {
+            ctx.globalAlpha = (0.55 - (0.45 * i) / 7) * a;
+            ctx.fillRect(f.x0 + i * seg, f.y0, seg + 0.5, f.h);
+          }
           break;
         }
       }
