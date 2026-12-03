@@ -145,29 +145,83 @@
       ell(ctx, -10, -18, 2.6, 2.6, '#ffd23f', OUT, 1.4);
     },
     quake(ctx) {
-      // 地震符：裂开的地面，缝里透出橙光
-      ctx.fillStyle = '#7a6448';
+      // 地震符（设计书 278）：一块透视的地面（上面一层草皮、正面分层的泥土），一道发光的裂缝从上面劈到正面，三块碎石被震飞
+      const top = () => {
+        ctx.beginPath();
+        ctx.moveTo(-17, 1);
+        ctx.lineTo(17, 1);
+        ctx.lineTo(13, -7);
+        ctx.lineTo(-13, -7);
+        ctx.closePath();
+      };
+      const tg = ctx.createLinearGradient(0, -7, 0, 1);
+      tg.addColorStop(0, '#9cc46a');
+      tg.addColorStop(1, '#5f8a3c');
+      top();
+      ctx.fillStyle = tg;
+      ctx.fill();
       ctx.strokeStyle = OUT;
-      ctx.lineWidth = 2;
-      S.roundRect(ctx, -17, -6, 34, 20, 3);
-      ctx.fill();
+      ctx.lineWidth = 1.8;
       ctx.stroke();
-      ctx.fillStyle = '#ff9a3a';
+      const fg = ctx.createLinearGradient(0, 1, 0, 15);
+      fg.addColorStop(0, '#8a6a46');
+      fg.addColorStop(1, '#4e3826');
+      ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.moveTo(-3, -6);
-      ctx.lineTo(3, -1);
-      ctx.lineTo(-2, 4);
-      ctx.lineTo(4, 9);
-      ctx.lineTo(0, 14);
-      ctx.lineTo(-6, 9);
-      ctx.lineTo(-1, 4);
-      ctx.lineTo(-7, -1);
-      ctx.closePath();
+      ctx.rect(-17, 1, 34, 14);
       ctx.fill();
-      ctx.strokeStyle = '#2a1a10';
       ctx.stroke();
-      ctx.fillStyle = '#9a8460';
-      for (const [x, y, r] of [[-12, -12, 3], [11, -14, 2.5], [4, -18, 2]]) ell(ctx, x, y, r, r, '#9a8460', OUT, 1.4);
+      ctx.strokeStyle = 'rgba(30,20,12,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-16, 6);
+      ctx.lineTo(16, 6);
+      ctx.moveTo(-16, 10.5);
+      ctx.lineTo(16, 10.5);
+      ctx.stroke();
+      // 裂缝：外面一圈橙色光，里面亮黄
+      const crack = () => {
+        ctx.beginPath();
+        ctx.moveTo(-6, -7);
+        ctx.lineTo(-1, -3.5);
+        ctx.lineTo(-4, 1);
+        ctx.lineTo(2, 5);
+        ctx.lineTo(-1, 9);
+        ctx.lineTo(3, 15);
+      };
+      if (TD.art && TD.art.drawGlow) TD.art.drawGlow(ctx, -1, 3, 16, '#ff8a2a', 0.45);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      crack();
+      ctx.strokeStyle = '#2a1408';
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+      crack();
+      ctx.strokeStyle = '#ff8a2a';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      crack();
+      ctx.strokeStyle = '#ffe9a0';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      // 震飞的碎石
+      for (const [x, y, r] of [[-12, -13, 3], [11, -15, 2.6], [3, -19, 2]]) {
+        const rg = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, 0.2, x, y, r);
+        rg.addColorStop(0, '#c9b088');
+        rg.addColorStop(1, '#6e5638');
+        ctx.fillStyle = rg;
+        ctx.strokeStyle = OUT;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x - r, y);
+        ctx.lineTo(x - r * 0.3, y - r);
+        ctx.lineTo(x + r, y - r * 0.4);
+        ctx.lineTo(x + r * 0.6, y + r * 0.8);
+        ctx.lineTo(x - r * 0.5, y + r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
     },
     blizzard(ctx) {
       // 暴风雪卷轴：冰蓝色的圆里一朵雪花
@@ -940,20 +994,46 @@
   };
   const M = S.moreIcons;
   // ===== 铜币档 =====
+  // 尖刺陷阱（设计书 278）：木底座有木纹，尖刺是分了明暗两面的钢锥（左面受光、右面背光），刺尖一点亮光
   M.spikeTrap = (ctx) => {
-    rr(ctx, -17, 6, 34, 9, 2, '#8a5a3c', OUT, 2);
+    const wg = ctx.createLinearGradient(0, 6, 0, 15);
+    wg.addColorStop(0, '#a87148');
+    wg.addColorStop(1, '#5e3a22');
+    rr(ctx, -17, 6, 34, 9, 2, wg, OUT, 2);
+    ctx.strokeStyle = 'rgba(40,22,10,0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-15, 9.5);
+    ctx.quadraticCurveTo(-4, 8.5, 6, 10);
+    ctx.quadraticCurveTo(11, 10.8, 15, 9.8);
+    ctx.moveTo(-14, 12.5);
+    ctx.quadraticCurveTo(0, 13.4, 14, 12.4);
+    ctx.stroke();
     for (let i = 0; i < 5; i++) {
       const x = -13 + i * 6.5;
-      ctx.fillStyle = '#cdd6e3';
-      ctx.strokeStyle = OUT;
-      ctx.lineWidth = 1.4;
+      const ty = -14 + (i % 2) * 3;
+      ctx.fillStyle = '#eef3fa';
       ctx.beginPath();
       ctx.moveTo(x - 3, 7);
-      ctx.lineTo(x, -14 + (i % 2) * 3);
-      ctx.lineTo(x + 3, 7);
+      ctx.lineTo(x, ty);
+      ctx.lineTo(x, 7);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#8c97a8';
+      ctx.beginPath();
+      ctx.moveTo(x, ty);
+      ctx.lineTo(x + 3, 7);
+      ctx.lineTo(x, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = OUT;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x - 3, 7);
+      ctx.lineTo(x, ty);
+      ctx.lineTo(x + 3, 7);
       ctx.stroke();
+      ell(ctx, x - 0.3, ty + 2.4, 0.7, 1.1, 'rgba(255,255,255,0.9)');
     }
   };
   M.smokeBomb = (ctx) => {

@@ -3804,14 +3804,23 @@
       ellipse(ctx, 0, 0, 7, 7, '#5b8fd5', OUTLINE, 1.5);
       ellipse(ctx, 0, 0, 3, 3, OUTLINE);
     },
+    // 狂热（设计书 278）：金星有从左上亮到右下暗的渐变，中间的红星也有渐变和一点高光
     fury(ctx) {
-      ctx.fillStyle = '#ffd23f';
+      const g = ctx.createLinearGradient(-12, -14, 12, 14);
+      g.addColorStop(0, '#fff2a0');
+      g.addColorStop(0.5, '#ffd23f');
+      g.addColorStop(1, '#e0961a');
+      ctx.fillStyle = g;
       star(ctx, 0, 0, 17);
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = '#e04848';
+      const r = ctx.createLinearGradient(-5, -5, 5, 6);
+      r.addColorStop(0, '#ff7a6a');
+      r.addColorStop(1, '#b8283a');
+      ctx.fillStyle = r;
       star(ctx, 0, 1, 7);
+      ellipse(ctx, -4, -6, 2, 1.3, 'rgba(255,255,255,0.75)');
     },
     master(ctx) {
       ellipse(ctx, 0, 0, 16, 16, '#fff3c4', OUTLINE, 2);
