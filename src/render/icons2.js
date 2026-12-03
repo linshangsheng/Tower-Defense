@@ -1640,10 +1640,11 @@
     ctx.restore();
   };
   S.gearIconCanvas = function (slot, color, px) {
-    const c = document.createElement('canvas');
-    c.width = px;
-    c.height = px;
-    S.gearIcon(c.getContext('2d'), slot, color, px / 2, px / 2, px * 0.42);
+    // 高清（设计书 247）
+    const hc = S.hdCanvas ? S.hdCanvas(px) : null;
+    const c = hc ? hc.c : document.createElement('canvas');
+    if (!hc) c.width = c.height = px;
+    S.gearIcon(hc ? hc.ctx : c.getContext('2d'), slot, color, px / 2, px / 2, px * 0.42);
     c.className = 'icon';
     return c;
   };

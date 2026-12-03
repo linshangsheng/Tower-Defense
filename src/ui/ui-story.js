@@ -1,6 +1,19 @@
 // 界面：守城日记、衣柜、结局演出（从 ui.js 拆出，设计书 23.6、28、30）
 (function (TD) {
   'use strict';
+  // 高清屏（设计书 247）：把一张逻辑尺寸 W×H 的画布改成按倍率画，显示尺寸不变，返回已经缩放好的 2D 上下文
+  function hdCtx(cv, W, H) {
+    const k = (TD.game && TD.game.hdScale > 1 && TD.game.hdScale) || 1;
+    if (k > 1) {
+      cv.width = Math.round(W * k);
+      cv.height = Math.round(H * k);
+      cv.style.width = W + 'px';
+      cv.style.height = H + 'px';
+    }
+    const ctx = cv.getContext('2d');
+    if (k > 1) ctx.scale(cv.width / W, cv.height / H);
+    return ctx;
+  }
 
   const D = TD.data;
   const P = TD.progression;
@@ -353,7 +366,7 @@
     const W = C.width;
     const H = C.height;
     const cv = h('canvas', { class: 'ending-canvas', width: W, height: H });
-    const ctx = cv.getContext('2d');
+    const ctx = hdCtx(cv, W, H);
     const textBox = h('div', { class: 'ending-text' });
     const credits = h(
       'div',
@@ -371,6 +384,14 @@
     );
     _.setScreen(screenEl = h('div', { class: 'screen ending' }, cv, textBox, credits, h('button', { class: 'btn small ending-skip', onclick: () => (stop(), onDone && onDone()) }, '跳过 ›')));
     R().appendChild(screenEl);
+    let scene = null;
+    try {
+      const th = D.chapters[0].theme;
+      const r0 = G().renderer;
+      scene = r0 && r0.paintScene ? r0.paintScene(th, 3, 'ending:' + th.art) : null;
+    } catch (e) {
+      scene = null;
+    }
     const lines = [
       [1.0, '墨墨"噗"的一声，缩回了一个小团子……'],
       [4.5, 'Kael跑过去，把它抱了起来。头盔"当"地响了一声。'],
@@ -386,51 +407,107 @@
     function frame(ts) {
       if (t0 === null) t0 = ts;
       const t = (ts - t0) / 1000;
-      // 天空：暗红 → 天蓝
+      // 背景（设计书 247）：原来是纯色天空 + 纯色地面 + 硬边白椭圆当云。现在用战场同一套场景画（第一章草原：远景、阳光、地面），
+      // 开头罩一层暗红（裂隙还开着），8～10 秒随天空放晴淡出
       const k = TD.util.clamp((t - 7) / 3, 0, 1);
-      const mix = (a, b) => Math.round(a + (b - a) * k);
-      ctx.fillStyle = `rgb(${mix(60, 159)},${mix(24, 220)},${mix(40, 255)})`;
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = `rgb(${mix(70, 124)},${mix(52, 191)},${mix(56, 94)})`;
-      ctx.fillRect(0, H * 0.68, W, H * 0.32);
-      // 裂隙
+      // 战场背景左边留着城墙的位置（一条暗带）：按画面比例裁掉左边 170 像素再铺满
+      const SX = 170;
+      const SW = W - SX;
+      const SH = (SW * H) / W;
+      if (scene) ctx.drawImage(scene.back, SX, 30, SW, SH, 0, 0, W, H);
+      else {
+        ctx.fillStyle = '#9fdcff';
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (k < 1) {
+        ctx.save();
+        ctx.globalAlpha = 1 - k;
+        const dg = ctx.createLinearGradient(0, 0, 0, H);
+        dg.addColorStop(0, 'rgba(48,14,36,0.92)');
+        dg.addColorStop(0.6, 'rgba(60,20,40,0.85)');
+        dg.addColorStop(1, 'rgba(30,10,24,0.9)');
+        ctx.fillStyle = dg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+      if (scene && k > 0 && TD.art.opts.shafts) {
+        // 放晴以后，阳光的光束慢慢出来
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = k * (0.6 + Math.sin(t * 0.6) * 0.2);
+        ctx.drawImage(scene.shafts, SX, 30, SW, SH, 0, 0, W, H);
+        ctx.restore();
+      }
+      // 裂隙：发光的紫色裂缝，慢慢合上
       const rift = Math.max(0, 1 - Math.max(0, t - 7) / 3);
       if (rift > 0) {
         ctx.save();
-        ctx.globalAlpha = rift;
-        ctx.strokeStyle = '#c58cff';
-        ctx.lineWidth = 8 * rift + 2;
-        ctx.beginPath();
-        ctx.moveTo(W * 0.72, 60);
-        for (let i = 1; i <= 8; i++) ctx.lineTo(W * 0.72 + (i % 2 ? 30 : -20) * rift, 60 + i * 45);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const path = () => {
+          ctx.beginPath();
+          ctx.moveTo(W * 0.78, 40);
+          for (let i = 1; i <= 8; i++) ctx.lineTo(W * 0.78 + (i % 2 ? 26 : -18) * rift, 40 + i * 42);
+        };
+        for (const [w, a] of [[28, 0.12], [14, 0.25], [5, 0.9]]) {
+          path();
+          ctx.strokeStyle = `rgba(197,140,255,${a * rift})`;
+          ctx.lineWidth = w * rift + 1;
+          ctx.stroke();
+        }
+        path();
+        ctx.strokeStyle = `rgba(255,240,255,${0.9 * rift})`;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.restore();
       }
-      if (k > 0.5) {
+      // 云：柔边的云团，飘在右边的天上（不压住左上角的字）
+      if (k > 0.3) {
         ctx.save();
-        ctx.globalAlpha = (k - 0.5) * 2;
+        ctx.globalAlpha = Math.min(1, (k - 0.3) / 0.5) * 0.85;
         for (let i = 0; i < 3; i++) {
-          const x = ((t * 15 + i * 420) % (W + 200)) - 100;
-          TD.sprites.ellipse(ctx, x, 80 + i * 40, 60, 20, '#fff');
+          const x = W * 0.55 + ((t * 12 + i * 220) % (W * 0.6)) ;
+          const y = 70 + i * 34;
+          for (let j = 0; j < 4; j++) {
+            const cx = x + (j - 1.5) * 34;
+            const cy = y + (j % 2 ? -6 : 4);
+            const r = 30 + (j % 3) * 6;
+            const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+            g.addColorStop(0, 'rgba(255,255,255,0.9)');
+            g.addColorStop(0.55, 'rgba(255,255,255,0.6)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+          }
         }
         ctx.restore();
       }
       // 墨墨：先是大团子缩小，然后被抱起
       const momoX = W * 0.62;
-      const groundY = H * 0.72;
+      const groundY = H * 0.8;
       const shrink = TD.util.clamp(t / 2, 0, 1);
       const momoSize = 48 * (1 - shrink * 0.65);
       // Kael跑过去
       const run = TD.util.clamp((t - 3.5) / 2, 0, 1);
       const heroX = W * 0.25 + (momoX - 60 - W * 0.25) * run;
       const hugging = t > 5.6;
-      if (!hugging) TD.sprites.monster(ctx, 'inkBoss', momoX, groundY, momoSize, t, { ai: {} });
-      TD.sprites.hero(ctx, heroX, groundY, { t, weapon: 'bow', aimAngle: 0, mood: t > 6 ? 'win' : 'focus', critAge: hugging && t < 6 ? t - 5.6 : 9, outfit: G().save.outfit });
-      if (hugging) TD.sprites.monster(ctx, 'inkBoss', heroX + 26, groundY - 40 + Math.sin(t * 3) * 2, 17, t, { ai: {} });
+      // 角色放大 1.5 倍（原来在 1280×720 的画面里只有指甲盖大），脚下加一团柔和的影子
+      const ZK = 1.5;
+      const actor = (x, fn) => {
+        ctx.save();
+        ctx.translate(x, groundY);
+        ctx.scale(ZK, ZK);
+        fn();
+        ctx.restore();
+      };
+      if (!hugging) actor(momoX, () => TD.sprites.monster(ctx, 'inkBoss', 0, 0, momoSize, t, { ai: {} }));
+      actor(heroX, () => TD.sprites.hero(ctx, 0, 0, { t, weapon: 'bow', aimAngle: 0, mood: t > 6 ? 'win' : 'focus', critAge: hugging && t < 6 ? t - 5.6 : 9, outfit: G().save.outfit, hero: P.heroId(G().save) }));
+      if (hugging) actor(heroX, () => TD.sprites.monster(ctx, 'inkBoss', 26, -40 + Math.sin(t * 3) * 2, 17, t, { ai: {} }));
       if (hugging) {
         ctx.fillStyle = '#ff7b9c';
         for (let i = 0; i < 3; i++) {
-          const hy = groundY - 120 - ((t * 30 + i * 25) % 80);
+          const hy = groundY - 170 - ((t * 30 + i * 25) % 80);
           ctx.globalAlpha = 0.8;
           ctx.font = '22px sans-serif';
           ctx.fillText('♥', heroX + 10 + i * 18, hy);
@@ -457,7 +534,7 @@
     const W = C.width;
     const H = C.height;
     const cv = h('canvas', { class: 'ending-canvas', width: W, height: H });
-    const ctx = cv.getContext('2d');
+    const ctx = hdCtx(cv, W, H);
     const textBox = h('div', { class: 'ending-text' });
     const st = G().save.stats;
     const credits = h(
@@ -670,7 +747,7 @@
     const T_CUT1 = 2.4;
     const T_CUT2 = 4.2;
     const cv = h('canvas', { class: 'ult-cv', width: W, height: H });
-    const ctx = cv.getContext('2d');
+    const ctx = hdCtx(cv, W, H);
     const el = h('div', { class: 'ult-cg' }, cv, h('div', { class: 'ult-skip' }, '点击跳过'));
     R().appendChild(el);
     const clamp = TD.util.clamp;
@@ -1136,7 +1213,9 @@
     const W = 960;
     const H = 420;
     const cv = h('canvas', { class: 'town-canvas', width: W, height: H });
-    const ctx = cv.getContext('2d');
+    const ctx = hdCtx(cv, W, H);
+    cv.style.width = ''; // 小镇画布的宽度交给样式（100%），高度按比例
+    cv.style.height = '';
     const T = D.town;
     // 每排 7 栋房子（设计书 52.7：第七章后 14 位邻居）
     const slot = (i) => ({ x: 75 + (i % 7) * 135, y: i < 7 ? 175 : 360 });
