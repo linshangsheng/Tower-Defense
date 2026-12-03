@@ -3967,8 +3967,13 @@
         }
         ctx.restore();
       }
+      let T0 = null;
       for (const p of b.projectiles) {
         if (p.done) continue;
+        if (T0 && p.kind !== 'arrow' && p.kind !== 'bolt') {
+          ctx.setTransform(T0);
+          T0 = null;
+        }
         if (p.kind === 'boomerang') {
           ctx.save();
           ctx.translate(p.x, p.y - 10);
@@ -4009,37 +4014,18 @@
           // 法球重新建模（设计书 271）：原来是粗描边的平面圆 + 一个灰色残影；
           // 现在是一颗发光的球：中心近白、往外过渡到品质色、边缘压暗，身后一个边缘柔和的残影，球里两道旋转的光弧，外圈一条细亮边
           const oc = p.tint || '#b07aff';
-          const bx = p.x - Math.cos(p.angle) * 9;
-          const by = p.y - Math.sin(p.angle) * 9;
-          const tg = ctx.createRadialGradient(bx, by, 0, bx, by, 10);
-          tg.addColorStop(0, TD.art.rgba(oc, 0.4));
-          tg.addColorStop(1, TD.art.rgba(oc, 0));
-          ctx.fillStyle = tg;
-          ctx.beginPath();
-          ctx.arc(bx, by, 10, 0, Math.PI * 2);
-          ctx.fill();
-          const og = ctx.createRadialGradient(p.x - 1.6, p.y - 1.8, 0.5, p.x, p.y, 7.2);
-          og.addColorStop(0, '#ffffff');
-          og.addColorStop(0.35, hexMix(oc, 0.55));
-          og.addColorStop(0.8, oc);
-          og.addColorStop(1, hexMix(oc, -0.35));
-          ctx.fillStyle = og;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-          ctx.fill();
+          // 身后的残影：缓存的柔光贴图；球体：缓存的高清小图（设计书 281）；只有两道旋转光弧每帧现画
+          TD.art.drawGlow(ctx, p.x - Math.cos(p.angle) * 9, p.y - Math.sin(p.angle) * 9, 10, oc, 0.4);
+          const spr = this.projSprite('orb', p.tint || '', false);
+          ctx.drawImage(spr.c, p.x - spr.ox, p.y - spr.oy, spr.w, spr.h);
           const sp = this.t * 9 + p.x * 0.05;
           ctx.strokeStyle = 'rgba(255,255,255,0.7)';
           ctx.lineWidth = 1.1;
           ctx.lineCap = 'round';
-          for (const k of [0, Math.PI]) {
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 4.3, sp + k, sp + k + 1.3);
-            ctx.stroke();
-          }
-          ctx.strokeStyle = TD.art.rgba(hexMix(oc, 0.6), 0.85);
-          ctx.lineWidth = 0.9;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, 4.3, sp, sp + 1.3);
+          ctx.moveTo(p.x + Math.cos(sp + Math.PI) * 4.3, p.y + Math.sin(sp + Math.PI) * 4.3);
+          ctx.arc(p.x, p.y, 4.3, sp + Math.PI, sp + Math.PI + 1.3);
           ctx.stroke();
           ctx.restore();
           continue;
@@ -4062,87 +4048,137 @@
           ctx.restore();
           continue;
         }
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.angle);
-        // 箭 / 弩箭重新建模（设计书 270）：原来是一根线 + 三角形箭头 + 一个方块尾羽；
-        // 现在：木杆带一条受光细线；倒钩钢箭头，上亮下暗、中间一道脊；尾部两片弯弯的羽毛（品质色），羽毛末端一个箭尾槽
-        const steel = p.tint ? hexMix(p.tint, 0.35) : '#cfd6de';
-        const isBolt = p.kind === 'bolt';
-        const L = isBolt ? 13 : 20; // 杆往后伸多长
-        const H = isBolt ? 6 : 8; // 箭头根部的位置
-        const tip = isBolt ? 12.5 : 16;
-        // 木杆
-        ctx.lineCap = 'butt';
-        ctx.strokeStyle = p.crit ? '#e0a92a' : isBolt ? '#5b3c2a' : '#8a5a3c';
-        ctx.lineWidth = p.crit ? 3.2 : isBolt ? 3 : 2.4;
+        // 箭 / 弩箭（设计书 270）：每种外观（种类 + 品质色 + 是否暴击）只画一次到高清缓存，之后每支箭只贴一次图（设计书 281）
+        // 不用 save / rotate / restore：直接由基础变换算出这支箭的变换矩阵（几百支时省下大量状态切换）
+        const spr = this.projSprite(p.kind === 'bolt' ? 'bolt' : 'arrow', p.tint || '', !!p.crit);
+        if (!T0) T0 = ctx.getTransform();
+        const co = Math.cos(p.angle);
+        const si = Math.sin(p.angle);
+        ctx.setTransform(T0.a * co + T0.c * si, T0.b * co + T0.d * si, T0.c * co - T0.a * si, T0.d * co - T0.b * si, T0.a * p.x + T0.c * p.y + T0.e, T0.b * p.x + T0.d * p.y + T0.f);
+        ctx.drawImage(spr.c, -spr.ox, -spr.oy, spr.w, spr.h);
+      }
+      if (T0) ctx.setTransform(T0);
+    }
+
+    // 弹道缓存（设计书 281）：箭和法球的建模用了好几个渐变，几百支同屏时每帧现画太慢；按外观缓存成高清小图
+    projSprite(kind, tint, crit) {
+      const key = kind + '|' + tint + '|' + (crit ? 1 : 0);
+      const R = Math.max(1, (TD.art && TD.art.RES) || 1);
+      this._projCache = this._projCache && this._projCache.res === R ? this._projCache : { res: R, map: new Map() };
+      let spr = this._projCache.map.get(key);
+      if (spr) return spr;
+      const ox = kind === 'orb' ? 12 : 23;
+      const oy = kind === 'orb' ? 12 : 8;
+      const w = kind === 'orb' ? 24 : 43;
+      const h = kind === 'orb' ? 24 : 16;
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(w * R);
+      c.height = Math.ceil(h * R);
+      const cx = c.getContext('2d');
+      cx.scale(R, R);
+      cx.translate(ox, oy);
+      const p = { kind, tint: tint || undefined, crit, x: 0, y: 0 };
+      if (kind === 'orb') this.paintOrb(cx, p);
+      else this.paintArrow(cx, p);
+      spr = { c, ox, oy, w, h };
+      this._projCache.map.set(key, spr);
+      return spr;
+    }
+
+    paintArrow(ctx, p) {
+      const steel = p.tint ? hexMix(p.tint, 0.35) : '#cfd6de';
+      const isBolt = p.kind === 'bolt';
+      const L = isBolt ? 13 : 20; // 杆往后伸多长
+      const H = isBolt ? 6 : 8; // 箭头根部的位置
+      const tip = isBolt ? 12.5 : 16;
+      // 木杆
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = p.crit ? '#e0a92a' : isBolt ? '#5b3c2a' : '#8a5a3c';
+      ctx.lineWidth = p.crit ? 3.2 : isBolt ? 3 : 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-L, 0);
+      ctx.lineTo(H + 1, 0);
+      ctx.stroke();
+      ctx.strokeStyle = p.crit ? 'rgba(255,240,170,0.9)' : 'rgba(225,180,130,0.75)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-L + 3, -0.7);
+      ctx.lineTo(H, -0.7);
+      ctx.stroke();
+      // 箭头：倒钩形，竖直渐变（上亮下暗）+ 中脊
+      const hg = ctx.createLinearGradient(0, -4.5, 0, 4.5);
+      hg.addColorStop(0, hexMix(steel, 0.45));
+      hg.addColorStop(0.5, steel);
+      hg.addColorStop(1, hexMix(steel, -0.35));
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.moveTo(tip, 0);
+      ctx.lineTo(H - 1, -4.4);
+      ctx.lineTo(H + 1.2, -1.3);
+      ctx.lineTo(H - 1.5, -1.3);
+      ctx.lineTo(H - 1.5, 1.3);
+      ctx.lineTo(H + 1.2, 1.3);
+      ctx.lineTo(H - 1, 4.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(H + 0.5, 0);
+      ctx.lineTo(tip - 1.2, 0);
+      ctx.stroke();
+      // 尾羽：上下两片
+      const fc = p.tint || '#e04848';
+      const fl = isBolt ? 6 : 9; // 羽长
+      const fw = isBolt ? 3.6 : 4.6; // 羽宽
+      const fx0 = -L + 1.5;
+      for (const sgn of [-1, 1]) {
+        const fg = ctx.createLinearGradient(fx0, 0, fx0, sgn * fw);
+        fg.addColorStop(0, hexMix(fc, -0.2));
+        fg.addColorStop(1, hexMix(fc, 0.25));
+        ctx.fillStyle = fg;
         ctx.beginPath();
-        ctx.moveTo(-L, 0);
-        ctx.lineTo(H + 1, 0);
-        ctx.stroke();
-        ctx.strokeStyle = p.crit ? 'rgba(255,240,170,0.9)' : 'rgba(225,180,130,0.75)';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(-L + 3, -0.7);
-        ctx.lineTo(H, -0.7);
-        ctx.stroke();
-        // 箭头：倒钩形，竖直渐变（上亮下暗）+ 中脊
-        const hg = ctx.createLinearGradient(0, -4.5, 0, 4.5);
-        hg.addColorStop(0, hexMix(steel, 0.45));
-        hg.addColorStop(0.5, steel);
-        hg.addColorStop(1, hexMix(steel, -0.35));
-        ctx.fillStyle = hg;
-        ctx.beginPath();
-        ctx.moveTo(tip, 0);
-        ctx.lineTo(H - 1, -4.4);
-        ctx.lineTo(H + 1.2, -1.3);
-        ctx.lineTo(H - 1.5, -1.3);
-        ctx.lineTo(H - 1.5, 1.3);
-        ctx.lineTo(H + 1.2, 1.3);
-        ctx.lineTo(H - 1, 4.4);
+        ctx.moveTo(fx0 + fl, sgn * 1);
+        if (isBolt) {
+          ctx.lineTo(fx0 + 1, sgn * fw);
+          ctx.lineTo(fx0 - 0.5, sgn * fw);
+          ctx.lineTo(fx0, sgn * 1);
+        } else {
+          ctx.quadraticCurveTo(fx0 + fl * 0.45, sgn * (fw + 0.6), fx0 - 1, sgn * fw);
+          ctx.lineTo(fx0 + 1.2, sgn * 1);
+        }
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-        ctx.lineWidth = 0.7;
+        // 羽轴的细亮线
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 0.6;
         ctx.beginPath();
-        ctx.moveTo(H + 0.5, 0);
-        ctx.lineTo(tip - 1.2, 0);
+        ctx.moveTo(fx0 + fl - 1, sgn * 1.4);
+        ctx.lineTo(fx0 + 0.5, sgn * (fw - 0.8));
         ctx.stroke();
-        // 尾羽：上下两片
-        const fc = p.tint || '#e04848';
-        const fl = isBolt ? 6 : 9; // 羽长
-        const fw = isBolt ? 3.6 : 4.6; // 羽宽
-        const fx0 = -L + 1.5;
-        for (const sgn of [-1, 1]) {
-          const fg = ctx.createLinearGradient(fx0, 0, fx0, sgn * fw);
-          fg.addColorStop(0, hexMix(fc, -0.2));
-          fg.addColorStop(1, hexMix(fc, 0.25));
-          ctx.fillStyle = fg;
-          ctx.beginPath();
-          ctx.moveTo(fx0 + fl, sgn * 1);
-          if (isBolt) {
-            ctx.lineTo(fx0 + 1, sgn * fw);
-            ctx.lineTo(fx0 - 0.5, sgn * fw);
-            ctx.lineTo(fx0, sgn * 1);
-          } else {
-            ctx.quadraticCurveTo(fx0 + fl * 0.45, sgn * (fw + 0.6), fx0 - 1, sgn * fw);
-            ctx.lineTo(fx0 + 1.2, sgn * 1);
-          }
-          ctx.closePath();
-          ctx.fill();
-          // 羽轴的细亮线
-          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-          ctx.lineWidth = 0.6;
-          ctx.beginPath();
-          ctx.moveTo(fx0 + fl - 1, sgn * 1.4);
-          ctx.lineTo(fx0 + 0.5, sgn * (fw - 0.8));
-          ctx.stroke();
-        }
-        // 箭尾槽
-        ctx.fillStyle = '#e8dcc4';
-        ctx.fillRect(-L - 1.6, -1.4, 2, 2.8);
-        ctx.restore();
       }
+      // 箭尾槽
+      ctx.fillStyle = '#e8dcc4';
+      ctx.fillRect(-L - 1.6, -1.4, 2, 2.8);
+    }
+
+    // 法球本体（不含身后的残影和旋转光弧，那两样每帧现画）
+    paintOrb(ctx, p) {
+      const oc = p.tint || '#b07aff';
+      const og = ctx.createRadialGradient(-1.6, -1.8, 0.5, 0, 0, 7.2);
+      og.addColorStop(0, '#ffffff');
+      og.addColorStop(0.35, hexMix(oc, 0.55));
+      og.addColorStop(0.8, oc);
+      og.addColorStop(1, hexMix(oc, -0.35));
+      ctx.fillStyle = og;
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = TD.art.rgba(hexMix(oc, 0.6), 0.85);
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // 助战伙伴站在城墙后面、英雄下方（设计书 51）
