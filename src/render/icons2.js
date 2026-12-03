@@ -364,37 +364,47 @@
     TD.art && TD.art.drawGlow && TD.art.drawGlow(ctx, 0, 0, 20, '#ff8a2a', 0.4);
     flame(ctx, 0, 2, 1.05, '#ff8a2a', '#ffe28a');
   };
+  // 穿甲（设计书 280）：钢盾有左亮右暗的两面和一道中脊；一支模型箭斜着穿过盾牌，箭头从盾的右上破出，破口处一圈裂纹
   S.moreIcons.pierceArmor = (ctx) => {
-    ctx.fillStyle = '#9fb0c8';
+    const shield = () => {
+      ctx.beginPath();
+      ctx.moveTo(0, -15);
+      ctx.lineTo(13, -10);
+      ctx.lineTo(12, 3);
+      ctx.quadraticCurveTo(10, 12, 0, 17);
+      ctx.quadraticCurveTo(-10, 12, -12, 3);
+      ctx.lineTo(-13, -10);
+      ctx.closePath();
+    };
+    const g = ctx.createLinearGradient(-13, 0, 13, 0);
+    g.addColorStop(0, '#d6e0ee');
+    g.addColorStop(0.5, '#a9b8cc');
+    g.addColorStop(0.51, '#8495ad');
+    g.addColorStop(1, '#6a7a92');
+    shield();
+    ctx.fillStyle = g;
+    ctx.fill();
     ctx.strokeStyle = OUT;
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, -15);
-    ctx.lineTo(13, -10);
-    ctx.lineTo(12, 3);
-    ctx.quadraticCurveTo(10, 12, 0, 17);
-    ctx.quadraticCurveTo(-10, 12, -12, 3);
-    ctx.lineTo(-13, -10);
-    ctx.closePath();
-    ctx.fill();
     ctx.stroke();
-    ctx.strokeStyle = '#8a5a3c';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(-18, 6);
-    ctx.lineTo(14, -6);
+    ctx.moveTo(0, -13);
+    ctx.lineTo(0, 15);
     ctx.stroke();
-    ctx.fillStyle = '#ffe6a0';
-    ctx.strokeStyle = OUT;
-    ctx.lineWidth = 1.4;
+    // 破口的裂纹
+    ctx.strokeStyle = 'rgba(30,36,52,0.7)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(19, -8);
-    ctx.lineTo(10, -12);
-    ctx.lineTo(10, -2);
-    ctx.closePath();
-    ctx.fill();
+    for (const [dx, dy] of [[4, -5], [-3, -4], [5, 3], [-4, 4]]) {
+      ctx.moveTo(6, -3.6);
+      ctx.lineTo(6 + dx, -3.6 + dy);
+    }
     ctx.stroke();
+    S.arrowIcon(ctx, 1, -1.2, 34, -0.36, '#ffe6a0');
   };
+
 
   // 新主动技能 / 外放型被动技能的图标（设计书 103）
   S.moreIcons.pierce = (ctx) => {
