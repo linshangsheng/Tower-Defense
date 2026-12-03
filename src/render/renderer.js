@@ -382,9 +382,14 @@
             V.quake(C.wallX + 40, C.wallX + 520, C.fieldTop, C.fieldBottom);
             this.shake = Math.max(this.shake, 14);
             break;
-          case 'glueTrap':
+          case 'glueTrap': {
             V.fogCloud(field[0], field[1], field[2], field[3], 3.5, '#d9a84a', 24);
+            // 每只被粘住的怪脚下一滩琥珀色的胶，拉着几根丝（原来只有一层很淡的黄雾，看不出谁被粘住了）
+            const gd = TD.data.items.glueTrap;
+            const dur = (gd && gd.duration) || 4;
+            for (const m of battle.monsters) if (!m.dead && !m.def.boss && !m.def.bossPart) m._glueUntil = battle.time + dur;
             break;
+          }
           case 'rageDraught':
             V.shockwave(...heroPt(), '#ff5a3a', 3);
             V.bloom(C.heroX + 10, battle.heroY - 40, '#ff6a3a', 100);
@@ -3326,6 +3331,34 @@
       if (m.treasure) {
         // 宝箱哥布林：背上一个会晃的金钱袋 + 金色光点
         TD.icons.draw(ctx, 'coinbag', x + 6, y - def.size * 1.5 + Math.sin(this.t * 10 + m.id) * 3, 26, '#ffd23f', 1.7);
+      }
+      if (m._glueUntil && b.time < m._glueUntil && !def.flying) {
+        // 胶水陷阱：脚下一滩琥珀色的胶 + 一点高光，脚和胶之间拉着几根丝；最后 0.6 秒慢慢变淡
+        const left = m._glueUntil - b.time;
+        const ga = Math.min(1, left / 0.6);
+        const gr = def.size * 0.95;
+        ctx.save();
+        ctx.globalAlpha = 0.75 * ga;
+        ctx.fillStyle = 'rgba(196,140,48,0.85)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 2, gr, gr * 0.32, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,214,130,0.55)';
+        ctx.beginPath();
+        ctx.ellipse(x - gr * 0.3, y, gr * 0.35, gr * 0.09, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(220,170,80,0.7)';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+          const sx = x + (i - 1) * gr * 0.45;
+          const st = Math.sin(this.t * 3 + m.id + i * 2) * 0.5 + 0.5;
+          ctx.moveTo(sx, y + 1);
+          ctx.quadraticCurveTo(sx + 2, y - def.size * (0.18 + st * 0.12), sx + 1, y - def.size * (0.3 + st * 0.15));
+        }
+        if (!/ghost|wraith/i.test(m.type)) ctx.stroke(); // 飘着的幽灵只有脚下一滩胶，不拉丝
+        ctx.restore();
       }
       if (m.elite) {
         // 精英怪：脚下一圈跳动的词缀色光环（贴着脚、内部柔光），名字标在血条上方
