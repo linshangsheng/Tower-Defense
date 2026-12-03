@@ -374,9 +374,15 @@
         ctx.quadraticCurveTo(rx + sw, -s * 0.15, ex, -s * 0.02);
         ctx.quadraticCurveTo(ex + curl * s * 0.06, s * 0.01, ex + curl * s * 0.09, -s * 0.04);
       };
-      root();
+      // 根基（设计书 255）：贴着树干的一段又粗又短，往外渐细——像树根，不像蜘蛛腿
       ctx.strokeStyle = deep(base, far ? 0.8 : 0.65);
-      ctx.lineWidth = s * (far ? 0.1 : 0.13);
+      ctx.lineWidth = s * (far ? 0.2 : 0.24);
+      ctx.beginPath();
+      ctx.moveTo(rx * 0.62, -s * 0.4);
+      ctx.quadraticCurveTo(rx * 0.85 + sw * 0.5, -s * 0.28, rx * 0.95 + sw * 0.6, -s * 0.18);
+      ctx.stroke();
+      root();
+      ctx.lineWidth = s * (far ? 0.12 : 0.15);
       ctx.stroke();
       if (!far) {
         ctx.save();
