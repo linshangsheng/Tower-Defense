@@ -3488,27 +3488,49 @@
       ctx.lineTo(3, -9);
       ctx.stroke();
     },
+    // 修城墙（设计书 277）：三块有立体感的条石（上亮下暗、上沿一道受光边、石面两个凿痕），右上一颗饱满的红心（径向渐变 + 高光）
     repair(ctx) {
-      ctx.fillStyle = '#c9c2b5';
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 2;
-      for (const [x, y] of [
-        [-15, 2],
-        [1, 2],
-        [-7, -10],
+      for (const [x, y, tone] of [
+        [-15, 2, 0],
+        [1, 2, 1],
+        [-7, -10, 2],
       ]) {
-        ctx.fillRect(x, y, 15, 11);
-        ctx.strokeRect(x, y, 15, 11);
+        const base = ['#cfc8ba', '#c2baab', '#d6cfc2'][tone];
+        const g = ctx.createLinearGradient(0, y, 0, y + 11);
+        g.addColorStop(0, base);
+        g.addColorStop(1, '#8f8676');
+        roundRect(ctx, x, y, 15, 11, 1.6);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x + 2, y + 2);
+        ctx.lineTo(x + 13, y + 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(70,60,50,0.4)';
+        ctx.fillRect(x + 4 + tone * 2, y + 5, 1.4, 1.2);
+        ctx.fillRect(x + 9 - tone, y + 7.5, 1.2, 1.2);
       }
-      ctx.fillStyle = '#ff5a6e';
       ctx.beginPath();
       ctx.moveTo(10, -6);
       ctx.bezierCurveTo(10, -14, 20, -14, 18, -6);
       ctx.lineTo(10, 3);
       ctx.lineTo(2, -6);
       ctx.bezierCurveTo(0, -14, 10, -14, 10, -6);
+      const hg = ctx.createRadialGradient(7, -10, 0.5, 10, -5, 11);
+      hg.addColorStop(0, '#ffb3bd');
+      hg.addColorStop(0.45, '#ff5a6e');
+      hg.addColorStop(1, '#b8263a');
+      ctx.fillStyle = hg;
       ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2;
       ctx.stroke();
+      ellipse(ctx, 6, -9, 1.8, 1.2, 'rgba(255,255,255,0.85)');
     },
     arrowRain(ctx) {
       for (const [x, y] of [
@@ -3540,19 +3562,34 @@
       }
       ellipse(ctx, 0, 0, 4, 4, '#bfe9ff', '#3d8fd1', 2);
     },
+    // 雷击（设计书 277）：闪电带一圈淡黄光晕，本体从亮黄到橙色渐变，左边一道白色高光
     thunder(ctx) {
-      ctx.fillStyle = '#ffd23f';
+      if (TD.art && TD.art.drawGlow) TD.art.drawGlow(ctx, 0, 0, 20, '#ffd23f', 0.35);
+      const bolt = () => {
+        ctx.beginPath();
+        ctx.moveTo(4, -18);
+        ctx.lineTo(-10, 2);
+        ctx.lineTo(-1, 2);
+        ctx.lineTo(-5, 18);
+        ctx.lineTo(10, -4);
+        ctx.lineTo(1, -4);
+        ctx.closePath();
+      };
+      const g = ctx.createLinearGradient(-6, -18, 6, 18);
+      g.addColorStop(0, '#fff6b0');
+      g.addColorStop(0.45, '#ffd23f');
+      g.addColorStop(1, '#f08a1c');
+      bolt();
+      ctx.fillStyle = g;
+      ctx.fill();
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(4, -18);
-      ctx.lineTo(-10, 2);
-      ctx.lineTo(-1, 2);
-      ctx.lineTo(-5, 18);
-      ctx.lineTo(10, -4);
-      ctx.lineTo(1, -4);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(2.5, -14);
+      ctx.lineTo(-6.5, 0);
       ctx.stroke();
     },
     bomb(ctx) {
