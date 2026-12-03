@@ -3439,12 +3439,19 @@
             const k = this.crowd;
             const r = c.res || 1; // 缓存可能是高分辨率的：源矩形按物理像素取
             ctx.drawImage(c.canvas, cx * r, cy * r, cw * r, ch * r, Math.round(x - (c.ox - cx) * k), Math.round(ly - (c.oy - cy) * k), Math.round(cw * k), Math.round(ch * k));
+          } else if (flash > 0 && !this.reduceMotion() && (!def.boss || def.towerOf)) {
+            // 受击压扁（设计书 249）：以脚底为基准横向宽 7%、纵向扁 9%，随闪白一起在 0.1 秒内弹回。Boss 体型大，不压
+            const q = Math.min(1, flash / 0.08);
+            const sx = 1 + 0.07 * q;
+            const sy = 1 - 0.09 * q;
+            ctx.drawImage(c.canvas, Math.round(x - c.ox * sx), Math.round(ly - c.oy * sy), c.w * sx, c.h * sy);
           } else TD.art.drawLit(ctx, c, Math.round(x - c.ox), Math.round(ly - c.oy));
           if (flash > 0) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             ctx.globalAlpha = Math.min(1, flash * 7) * 0.55;
-            TD.art.drawLit(ctx, c, Math.round(x - c.ox), Math.round(ly - c.oy));
+            const q = !this.reduceMotion() && (!def.boss || def.towerOf) && !this.crowd ? Math.min(1, flash / 0.08) : 0;
+            ctx.drawImage(c.canvas, Math.round(x - c.ox * (1 + 0.07 * q)), Math.round(ly - c.oy * (1 - 0.09 * q)), c.w * (1 + 0.07 * q), c.h * (1 - 0.09 * q));
             ctx.restore();
           }
         } else S.monster(ctx, m.type, x, ly, def.size, t, mo);
