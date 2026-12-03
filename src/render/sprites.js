@@ -673,6 +673,71 @@
     ctx.restore();
   };
 
+  // 掘墓蝎（设计书 251）：背甲上压着一排肋骨一样的骨片（ch2 scorpionBody 的四块背甲：x = −0.35s + i·0.28s，y = −0.37s）
+  OV.digger = function (ctx, s, t, o) {
+    const by = -s * 0.32;
+    for (let i = 0; i < 4; i++) {
+      const px = -s * 0.35 + i * s * 0.28;
+      const py = by - s * 0.05;
+      const rx = s * 0.26 - i * s * 0.02;
+      const ry = s * 0.2;
+      const g = ctx.createLinearGradient(px, py - ry, px, py + ry * 0.4);
+      g.addColorStop(0, '#f4ecd8');
+      g.addColorStop(1, '#a89c84');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(px, py - ry * 0.25, rx * 0.82, ry * 0.62, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.closePath();
+      ctx.fill();
+      // 一道骨缝
+      ctx.strokeStyle = 'rgba(70,58,44,0.6)';
+      ctx.lineWidth = Math.max(0.6, s * 0.02);
+      ctx.beginPath();
+      ctx.moveTo(px, py - ry * 0.86);
+      ctx.lineTo(px, py - ry * 0.3);
+      ctx.stroke();
+    }
+  };
+
+  // 虚空怪（第 10 章，设计书 251）：绕身旋转的三颗虚空星屑——四角星，前半圈亮、转到身后时暗下去
+  const voidMotes = (cy, rx, ry) =>
+    function (ctx, s, t, o) {
+      const a0 = t * 1.6 + (o.seed || 0);
+      for (let i = 0; i < 3; i++) {
+        const a = a0 + (i * Math.PI * 2) / 3;
+        const x = Math.cos(a) * s * rx;
+        const y = -s * cy + Math.sin(a) * s * ry;
+        const front = Math.sin(a) > 0;
+        const r = s * (front ? 0.13 : 0.09);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
+        g.addColorStop(0, 'rgba(210,160,255,' + (front ? 0.6 : 0.25) + ')');
+        g.addColorStop(1, 'rgba(210,160,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+        ctx.fillStyle = front ? '#f4e8ff' : 'rgba(220,190,255,0.6)';
+        ctx.beginPath();
+        ctx.moveTo(x, y - r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.quadraticCurveTo(x, y, x, y + r);
+        ctx.quadraticCurveTo(x, y, x - r, y);
+        ctx.quadraticCurveTo(x, y, x, y - r);
+        ctx.fill();
+        ctx.restore();
+      }
+    };
+  // 各自的身体中心高度和环绕半径（按各自基础画法的大致轮廓）
+  OV.voidSheep = voidMotes(0.75, 1.15, 0.28);
+  OV.voidKite = voidMotes(1.4, 0.9, 0.25);
+  OV.voidShock = voidMotes(0.9, 1.0, 0.3);
+  OV.voidCrab = voidMotes(0.6, 1.1, 0.25);
+  OV.voidTurtle = voidMotes(0.6, 1.3, 0.25);
+  OV.voidFish = voidMotes(0.7, 1.0, 0.25);
+  OV.voidUrchin = voidMotes(0.8, 1.2, 0.3);
+  OV.voidBalloon = voidMotes(1.9, 1.1, 0.3);
+  OV.voidBird = voidMotes(0.9, 1.1, 0.25);
+
   // 把一个画怪物的函数包成"先画到临时画布，用 color 混合染色，再按原形状裁剪"
   let tintA = null;
   let tintB = null;
